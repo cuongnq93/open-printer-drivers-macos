@@ -4,8 +4,8 @@
 pub mod setup;
 
 use brcmd::{EncodeError, JobWriter, PageBuffer};
-use brimage::{ColorPipeline, SimplePipeline};
 use cups_raster::{RasterError, RasterReader};
+use halftone::{ColorPipeline, SimplePipeline};
 use setup::PageSetup;
 use std::fmt;
 use std::io::{self, BufReader, Read, Write};
@@ -13,6 +13,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Số mức giọt của máy in (docs/protocol.md §7).
 pub const LEVELS: u8 = 5;
+
+/// Thông số mực của DCP-T700W (giá trị tinh chỉnh bằng in thử, spec §12.5).
+pub const INK: halftone::color::InkConfig = halftone::color::InkConfig {
+    gamma: 1.4,
+    limit: 242,
+    gcr: 1.0,
+};
 
 #[derive(Debug)]
 pub enum FilterError {
@@ -122,7 +129,7 @@ fn process_pages<R: Read, W: Write>(
             setup.top_skip_rows
         );
         let width = setup.paper.width();
-        let mut pipeline = SimplePipeline::new(width, setup.format, LEVELS);
+        let mut pipeline = SimplePipeline::new(width, setup.format, LEVELS, INK);
         let mut page = PageBuffer::new(setup.paper, setup.mode);
         let mut cropped = vec![255u8; width * setup.bytes_per_pixel];
         for _ in 0..setup.top_skip_rows {

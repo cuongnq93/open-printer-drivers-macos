@@ -1,4 +1,4 @@
-use crate::color::{ink_curve, rgb_to_cmyk};
+use crate::color::{InkConfig, InkCurve};
 use crate::dither::Diffuser;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,6 +23,7 @@ pub trait ColorPipeline {
 pub struct SimplePipeline {
     width: usize,
     format: InputFormat,
+    curve: InkCurve,
     /// Thứ tự: C, M, Y, K.
     diff: [Diffuser; 4],
     ink: [Vec<u8>; 4],
@@ -30,10 +31,11 @@ pub struct SimplePipeline {
 }
 
 impl SimplePipeline {
-    pub fn new(width: usize, format: InputFormat, levels: u8) -> Self {
+    pub fn new(width: usize, format: InputFormat, levels: u8, ink: InkConfig) -> Self {
         Self {
             width,
             format,
+            curve: InkCurve::new(ink),
             diff: std::array::from_fn(|_| Diffuser::new(width, levels)),
             ink: std::array::from_fn(|_| vec![0; width]),
             zero: vec![0; width],
@@ -47,7 +49,7 @@ impl ColorPipeline for SimplePipeline {
             InputFormat::Rgb8 => {
                 assert_eq!(input.len(), self.width * 3, "độ dài dòng RGB sai");
                 for (x, px) in input.as_chunks::<3>().0.iter().enumerate() {
-                    let cmyk = rgb_to_cmyk(px[0], px[1], px[2]);
+                    let cmyk = self.curve.rgb_to_cmyk(px[0], px[1], px[2]);
                     for (plane, v) in self.ink.iter_mut().zip(cmyk) {
                         plane[x] = v;
                     }
@@ -65,7 +67,7 @@ impl ColorPipeline for SimplePipeline {
             InputFormat::Gray8 => {
                 assert_eq!(input.len(), self.width, "độ dài dòng Gray sai");
                 for (k, &g) in self.ink[3].iter_mut().zip(input) {
-                    *k = ink_curve(255 - g);
+                    *k = self.curve.apply(255 - g);
                 }
                 self.diff[3].process(&self.ink[3]);
                 PlaneLine {

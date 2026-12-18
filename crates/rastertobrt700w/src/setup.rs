@@ -1,7 +1,7 @@
 //! Từ header raster suy ra khổ giấy, chế độ màu và cách cắt theo vùng in (spec §12.1–12.3).
 use brcmd::{Mode, Paper};
-use brimage::InputFormat;
 use cups_raster::{PageHeader, CSPACE_RGB, CSPACE_SRGB, CSPACE_SW, CSPACE_W};
+use halftone::InputFormat;
 
 /// Lề trái: 9 pt ở 600 dpi.
 pub const LEFT_MARGIN_PX: usize = 75;
