@@ -1,4 +1,6 @@
 target
-golden/out
-golden/in
+**/golden/out
+**/golden/in
+**/golden/probe/in*
+**/golden/probe/out*
 .git

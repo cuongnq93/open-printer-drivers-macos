@@ -1,4 +1,4 @@
-//! Đọc luồng CUPS Raster (v2 nén, v3), không dùng libcups. v1 không được hỗ trợ.
+//! Reads CUPS Raster streams (v2 compressed, v3) without libcups. v1 is not supported.
 #![forbid(unsafe_code)]
 
 mod error;

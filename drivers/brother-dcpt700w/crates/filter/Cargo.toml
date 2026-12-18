@@ -1,0 +1,12 @@
+[package]
+name = "rastertobrt700w"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+dcpt700w-protocol = { path = "../protocol" }
+halftone = { path = "../../../../crates/halftone" }
+cups-raster = { path = "../../../../crates/cups-raster" }
+signal-hook = "0.3"

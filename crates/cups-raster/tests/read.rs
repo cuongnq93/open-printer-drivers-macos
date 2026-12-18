@@ -61,15 +61,15 @@ fn v3_big_endian_header_fields() {
 
 #[test]
 fn v2_compressed_lines() {
-    // RGB, rộng 4 pixel, cao 3 dòng.
+    // RGB, 4 pixels wide, 3 lines high.
     let h = header(4, 3, 24, CSPACE_RGB);
     let data = vec![
-        // dòng 0, lặp thêm 1 lần (thành dòng 0 và 1)
-        1, 1, 10, 20, 30, // 2 pixel giống nhau
+        // line 0, repeated once more (becomes lines 0 and 1)
+        1, 1, 10, 20, 30, // 2 identical pixels
         255, 1, 2, 3, 4, 5, 6, // 257-255 = 2 pixel literal
-        // dòng 2
+        // line 2
         0, 0, 7, 8, 9,   // 1 pixel
-        128, // phần còn lại của dòng là trắng
+        128, // the rest of the line is white
     ];
     let s = stream(b"2SaR", Endian::Little, &[(h, data)]);
     let mut r = RasterReader::new(Cursor::new(s)).unwrap();
@@ -159,7 +159,7 @@ fn rejects_v1() {
 #[test]
 fn v2_run_overflowing_line_is_corrupt() {
     let h = header(2, 1, 8, CSPACE_W);
-    let data = vec![0, 5, 0]; // 6 pixel lặp trong dòng chỉ rộng 2
+    let data = vec![0, 5, 0]; // 6 repeated pixels in a line only 2 wide
     let s = stream(b"2SaR", Endian::Little, &[(h, data)]);
     let mut r = RasterReader::new(Cursor::new(s)).unwrap();
     r.next_page().unwrap().unwrap();

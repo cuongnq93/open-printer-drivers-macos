@@ -12,11 +12,11 @@ pub enum RasterError {
 impl fmt::Display for RasterError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            RasterError::Io(e) => write!(f, "lỗi đọc: {e}"),
-            RasterError::BadSync(s) => write!(f, "sync word không hợp lệ: {s:02x?}"),
-            RasterError::Truncated => write!(f, "luồng raster bị cụt"),
-            RasterError::Unsupported(m) => write!(f, "không hỗ trợ: {m}"),
-            RasterError::Corrupt(m) => write!(f, "dữ liệu raster hỏng: {m}"),
+            RasterError::Io(e) => write!(f, "read error: {e}"),
+            RasterError::BadSync(s) => write!(f, "invalid sync word: {s:02x?}"),
+            RasterError::Truncated => write!(f, "raster stream is truncated"),
+            RasterError::Unsupported(m) => write!(f, "unsupported: {m}"),
+            RasterError::Corrupt(m) => write!(f, "corrupt raster data: {m}"),
         }
     }
 }
