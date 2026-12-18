@@ -1,5 +1,5 @@
-use brcmd::consts::*;
-use brcmd::*;
+use dcpt700w_protocol::consts::*;
+use dcpt700w_protocol::*;
 
 fn f(units: u16) -> [u8; 3] {
     [b'F', units as u8, (units >> 8) as u8]

@@ -3,8 +3,8 @@
 
 pub mod setup;
 
-use brcmd::{EncodeError, JobWriter, PageBuffer};
 use cups_raster::{RasterError, RasterReader};
+use dcpt700w_protocol::{EncodeError, JobWriter, PageBuffer};
 use halftone::{ColorPipeline, SimplePipeline};
 use setup::PageSetup;
 use std::fmt;

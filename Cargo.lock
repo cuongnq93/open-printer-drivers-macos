@@ -3,18 +3,18 @@
 version = 4
 
 [[package]]
-name = "brcmd"
-version = "0.1.0"
-
-[[package]]
 name = "brdump"
 version = "0.1.0"
 dependencies = [
- "brcmd",
+ "dcpt700w-protocol",
 ]
 
 [[package]]
 name = "cups-raster"
+version = "0.1.0"
+
+[[package]]
+name = "dcpt700w-protocol"
 version = "0.1.0"
 
 [[package]]
@@ -45,8 +45,8 @@ version = "0.1.0"
 name = "rastertobrt700w"
 version = "0.1.0"
 dependencies = [
- "brcmd",
  "cups-raster",
+ "dcpt700w-protocol",
  "halftone",
  "signal-hook",
 ]

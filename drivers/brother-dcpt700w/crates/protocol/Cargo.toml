@@ -1,5 +1,5 @@
 [package]
-name = "brcmd"
+name = "dcpt700w-protocol"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

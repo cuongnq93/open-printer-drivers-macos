@@ -1,9 +1,9 @@
 //! Giải mã từng file golden thành plane, mã hoá lại, rồi so từng byte (che byte `D`, spec §12.4).
-use brcmd::*;
+use dcpt700w_protocol::*;
 use std::path::PathBuf;
 
 #[test]
-#[ignore = "cần golden/out (golden/run.sh). Chạy: cargo test --release -p brcmd --test golden -- --ignored"]
+#[ignore = "cần golden/out (golden/run.sh của driver). Chạy: cargo test --release -p dcpt700w-protocol --test golden -- --ignored"]
 fn reencode_golden_files_byte_exact() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../golden/out");
     let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)

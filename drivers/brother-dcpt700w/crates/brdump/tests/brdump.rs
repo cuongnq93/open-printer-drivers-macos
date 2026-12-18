@@ -1,4 +1,4 @@
-use brcmd::*;
+use dcpt700w_protocol::*;
 
 fn dot_job() -> Vec<u8> {
     let mut p = PageBuffer::new(Paper::A4, Mode::Mono);
