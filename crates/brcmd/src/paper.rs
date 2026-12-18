@@ -72,7 +72,6 @@ pub fn page_header(paper: Paper, mode: Mode) -> &'static [u8; 50] {
 }
 
 /// Nhận ra (khổ, chế độ) từ 50 byte `PAGE_HDR`.
-#[allow(dead_code)] // dùng ở Task 3 (decode)
 pub(crate) fn identify_header(bytes: &[u8]) -> Option<(Paper, Mode)> {
     [Paper::A4, Paper::Letter]
         .into_iter()

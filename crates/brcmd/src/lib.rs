@@ -3,11 +3,13 @@
 
 mod compress;
 pub mod consts;
+mod decode;
 mod error;
 mod feed;
 mod paper;
 
 pub use compress::{compress_row, decompress, pack_row, unpack_row};
+pub use decode::{decode, DecodedJob, DecodedPage, PassInfo};
 pub use error::{DecodeError, EncodeError};
 pub use feed::write_feed;
 pub use paper::{page_header, Mode, Paper};
