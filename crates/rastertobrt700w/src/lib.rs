@@ -6,7 +6,7 @@ pub mod setup;
 use brcmd::{EncodeError, JobWriter, PageBuffer};
 use brimage::{ColorPipeline, SimplePipeline};
 use cups_raster::{RasterError, RasterReader};
-use setup::{PageSetup, TOP_MARGIN_ROWS};
+use setup::PageSetup;
 use std::fmt;
 use std::io::{self, BufReader, Read, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -112,16 +112,20 @@ fn process_pages<R: Read, W: Write>(
         let setup = PageSetup::from_header(&header).map_err(FilterError::Setup)?;
         let _ = writeln!(
             log,
-            "INFO: Trang {}: {:?}, {:?}",
+            "INFO: Trang {}: {:?}, {:?}, raster {}x{}, bỏ {} cột, {} hàng đầu",
             *pages + 1,
             setup.paper,
-            setup.mode
+            setup.mode,
+            header.width,
+            header.height,
+            setup.left_crop_px,
+            setup.top_skip_rows
         );
         let width = setup.paper.width();
         let mut pipeline = SimplePipeline::new(width, setup.format, LEVELS);
         let mut page = PageBuffer::new(setup.paper, setup.mode);
         let mut cropped = vec![255u8; width * setup.bytes_per_pixel];
-        for _ in 0..TOP_MARGIN_ROWS {
+        for _ in 0..setup.top_skip_rows {
             if reader.read_line()?.is_none() {
                 break;
             }
