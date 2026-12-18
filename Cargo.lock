@@ -7,6 +7,13 @@ name = "brcmd"
 version = "0.1.0"
 
 [[package]]
+name = "brdump"
+version = "0.1.0"
+dependencies = [
+ "brcmd",
+]
+
+[[package]]
 name = "brimage"
 version = "0.1.0"
 
