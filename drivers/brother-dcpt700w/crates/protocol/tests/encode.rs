@@ -1,5 +1,5 @@
-use brcmd::consts::*;
-use brcmd::*;
+use dcpt700w_protocol::consts::*;
+use dcpt700w_protocol::*;
 
 fn job(pages: &[PageBuffer]) -> Vec<u8> {
     let mut w = JobWriter::new(Vec::new());

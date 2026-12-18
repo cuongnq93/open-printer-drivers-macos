@@ -1,4 +1,4 @@
-use brcmd::*;
+use dcpt700w_protocol::*;
 
 #[test]
 fn paper_geometry() {

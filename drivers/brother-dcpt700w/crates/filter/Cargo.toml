@@ -6,7 +6,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-brcmd = { path = "../brcmd" }
-halftone = { path = "../halftone" }
-cups-raster = { path = "../cups-raster" }
+dcpt700w-protocol = { path = "../protocol" }
+halftone = { path = "../../../../crates/halftone" }
+cups-raster = { path = "../../../../crates/cups-raster" }
 signal-hook = "0.3"

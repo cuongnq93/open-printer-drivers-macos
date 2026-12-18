@@ -1,8 +1,8 @@
 //! Tạo raster thật bằng cupsfilter của macOS với PPD của dự án, đưa qua filter (spec §12.7).
 #![cfg(target_os = "macos")]
 
-use brcmd::{decode, Mode, Paper};
 use cups_raster::RasterReader;
+use dcpt700w_protocol::{decode, Mode, Paper};
 use rastertobrt700w::setup::PageSetup;
 use rastertobrt700w::{run, Outcome};
 use std::path::PathBuf;
@@ -25,8 +25,8 @@ fn cupsfilter(args: &[&str]) -> Vec<u8> {
 #[test]
 #[ignore = "chỉ trên macOS: cargo test -p rastertobrt700w --test macos_cupsfilter -- --ignored --nocapture"]
 fn real_macos_raster_color_and_mono() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let ppd = root.join("macos/OpenT700W.ppd");
+    let driver = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let ppd = driver.join("macos/OpenT700W.ppd");
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("cupsfilter");
     std::fs::create_dir_all(&dir).unwrap();
     let txt = dir.join("page.txt");

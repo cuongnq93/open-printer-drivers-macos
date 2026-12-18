@@ -4,12 +4,12 @@
 *.BCM
 brheadpara*.bin
 
-# Đầu ra golden tạo từ filter gốc
-golden/out/
+# Đầu vào/đầu ra golden tạo từ filter gốc, ở mọi driver
+**/golden/in/
+**/golden/out/
+**/golden/probe/in*/
+**/golden/probe/out*/
 
 # Rust
 /target/
-golden/in/
-golden/probe/in*/
-golden/probe/out*/
 .DS_Store

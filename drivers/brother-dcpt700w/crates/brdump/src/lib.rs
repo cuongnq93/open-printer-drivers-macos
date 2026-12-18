@@ -1,7 +1,7 @@
 //! Công cụ debug: tóm tắt, xuất ảnh plane và mã hoá lại luồng lệnh DCP-T700W.
 #![forbid(unsafe_code)]
 
-use brcmd::{unpack_row, DecodedJob, DecodedPage, JobWriter, PageBuffer};
+use dcpt700w_protocol::{unpack_row, DecodedJob, DecodedPage, JobWriter, PageBuffer};
 use std::fmt::Write as _;
 use std::io::{self, Write};
 
@@ -72,7 +72,7 @@ pub fn reencode(job: &DecodedJob) -> io::Result<Vec<u8>> {
                     Some(packed) => {
                         unpack_row(packed, &mut levels);
                         for (dst, &l) in plane.iter_mut().zip(&levels) {
-                            *dst = l.min(brcmd::consts::MAX_LEVEL);
+                            *dst = l.min(dcpt700w_protocol::consts::MAX_LEVEL);
                         }
                     }
                     None => plane.fill(0),

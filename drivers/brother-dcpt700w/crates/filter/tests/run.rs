@@ -1,5 +1,5 @@
-use brcmd::{decode, unpack_row, DecodedPage, Mode, Paper};
 use cups_raster::{Endian, PageHeader, CSPACE_RGB, CSPACE_SW};
+use dcpt700w_protocol::{decode, unpack_row, DecodedPage, Mode, Paper};
 use rastertobrt700w::{run, FilterError, Outcome};
 use std::sync::atomic::AtomicBool;
 

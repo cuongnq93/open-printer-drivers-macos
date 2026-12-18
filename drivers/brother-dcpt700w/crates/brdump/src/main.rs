@@ -10,9 +10,9 @@ fn usage() -> ExitCode {
     ExitCode::from(2)
 }
 
-fn load(path: &str) -> Result<brcmd::DecodedJob, String> {
+fn load(path: &str) -> Result<dcpt700w_protocol::DecodedJob, String> {
     let data = fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-    brcmd::decode(&data).map_err(|e| format!("{path}: {e}"))
+    dcpt700w_protocol::decode(&data).map_err(|e| format!("{path}: {e}"))
 }
 
 fn run(args: &[String]) -> Result<(), String> {
