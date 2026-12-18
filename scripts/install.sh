@@ -20,9 +20,5 @@ install -o root -g wheel -m 644 "$DRIVER_DIR/macos/$PPD" "$PPD_DIR/$PPD"
 lpadmin -p "$QUEUE" -E -v "socket://$IP:9100" -P "$PPD_DIR/$PPD" \
   -o printer-is-shared=false -o printer-error-policy=abort-job
 
-# Remove the install from before the repo restructure (filter was in /Library/Printers/OpenT700W).
-if [ -d /Library/Printers/OpenT700W ]; then
-  rm -rf /Library/Printers/OpenT700W
-  echo "Removed old install /Library/Printers/OpenT700W"
-fi
+remove_legacy_dir
 echo "Installed $1: queue $QUEUE -> socket://$IP:9100"

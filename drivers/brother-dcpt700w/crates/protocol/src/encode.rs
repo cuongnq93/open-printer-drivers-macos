@@ -6,7 +6,7 @@ use crate::paper::{page_header, Mode, Paper};
 use crate::EncodeError;
 use std::io::{self, Write};
 
-/// A halftoned page, kept as compressed rows (spec §12.4).
+/// A halftoned page, kept as compressed rows.
 pub struct PageBuffer {
     paper: Paper,
     mode: Mode,
@@ -198,7 +198,7 @@ fn color_cell(p: &PageBuffer, slot: Slot, f: i64, last: i64, r: i64, q: usize) -
     p.planes[q][(y / 2) as usize].as_deref()
 }
 
-/// Fixed pass schedule of Color mode (§9.3); the `D` flag is always 00 (spec §12.4).
+/// Fixed pass schedule of Color mode (§9.3); the `D` flag is always 00.
 fn encode_color_body(p: &PageBuffer, out: &mut Vec<u8>) {
     let w = p.paper.width() as u32;
     let last = p.paper.height_lines() as i64 - 2;

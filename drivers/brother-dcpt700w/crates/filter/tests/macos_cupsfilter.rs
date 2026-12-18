@@ -1,4 +1,4 @@
-//! Generates real raster with macOS cupsfilter using the project's PPD and feeds it through the filter (spec §12.7).
+//! Generates real raster with macOS cupsfilter using the project's PPD and feeds it through the filter.
 #![cfg(target_os = "macos")]
 
 use cups_raster::RasterReader;
@@ -30,7 +30,7 @@ fn real_macos_raster_color_and_mono() {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("cupsfilter");
     std::fs::create_dir_all(&dir).unwrap();
     let txt = dir.join("page.txt");
-    std::fs::write(&txt, "OpenT700W test page\n\nXin chao DCP-T700W.\n").unwrap();
+    std::fs::write(&txt, "OpenT700W test page\n\nHello DCP-T700W.\n").unwrap();
     let pdf = dir.join("page.pdf");
     std::fs::write(
         &pdf,

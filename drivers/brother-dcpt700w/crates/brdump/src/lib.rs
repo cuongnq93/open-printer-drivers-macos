@@ -1,4 +1,5 @@
 //! Debug tool: summarises, dumps plane images and re-encodes DCP-T700W command streams.
+//! Protocol notes: drivers/brother-dcpt700w/docs/protocol.md.
 #![forbid(unsafe_code)]
 
 use dcpt700w_protocol::{unpack_row, DecodedJob, DecodedPage, JobWriter, PageBuffer};

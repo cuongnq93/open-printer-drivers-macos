@@ -1,4 +1,4 @@
-//! Decodes each golden file into planes, re-encodes it, then compares byte by byte (masking the `D` byte, spec §12.4).
+//! Decodes each golden file into planes, re-encodes it, then compares byte by byte (masking the `D` byte).
 use dcpt700w_protocol::*;
 use std::path::PathBuf;
 

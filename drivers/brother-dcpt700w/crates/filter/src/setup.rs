@@ -1,4 +1,4 @@
-//! Derives the paper size, colour mode and printable-area cropping from the raster header (spec §12.1-12.3).
+//! Derives the paper size, color mode and printable-area cropping from the raster header.
 use cups_raster::{PageHeader, CSPACE_RGB, CSPACE_SRGB, CSPACE_SW, CSPACE_W};
 use dcpt700w_protocol::{Mode, Paper};
 use halftone::InputFormat;
@@ -57,7 +57,7 @@ impl PageSetup {
             (CSPACE_W | CSPACE_SW, 8) => (Mode::Mono, InputFormat::Gray8, 1),
             (cs, bpp) => {
                 return Err(format!(
-                    "colour space {cs} with {bpp} bits/pixel is not supported"
+                    "color space {cs} with {bpp} bits/pixel is not supported"
                 ))
             }
         };

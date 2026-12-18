@@ -1,4 +1,5 @@
-//! Encodes and decodes Brother DCP-T700W command streams (see docs/protocol.md).
+//! Encodes and decodes Brother DCP-T700W command streams.
+//! Protocol notes: drivers/brother-dcpt700w/docs/protocol.md (the `docs/protocol.md §N` citations below refer to it).
 #![forbid(unsafe_code)]
 
 mod compress;
