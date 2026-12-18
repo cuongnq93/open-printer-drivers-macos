@@ -1,79 +1,81 @@
-# Kiểm thử OpenT700W
+# Testing OpenT700W
 
-## 1. Test tự động
+All commands run from the repository root.
+
+## 1. Automated tests
 
 ```sh
 cargo test --workspace
-cargo test --release -p brcmd --test golden -- --ignored      # cần chạy golden/run.sh trước
+cargo test --release -p dcpt700w-protocol --test golden -- --ignored      # run drivers/brother-dcpt700w/golden/run.sh first
 cargo test -p rastertobrt700w --test macos_cupsfilter -- --ignored --nocapture
 ```
 
-Test cuối chỉ chạy trên macOS. Nó dùng `/usr/sbin/cupsfilter` với `macos/OpenT700W.ppd` để tạo raster thật, đưa qua filter rồi giải mã lại bằng `brcmd::decode`.
+The last test runs on macOS only. It uses `/usr/sbin/cupsfilter` with `drivers/brother-dcpt700w/macos/OpenT700W.ppd` to produce a real raster, passes it through the filter, then decodes the result with `dcpt700w_protocol::decode`.
 
-Kiểm PPD: `cupstestppd -I filters macos/OpenT700W.ppd` (kết quả `PASS`).
+PPD check: `cupstestppd -I filters drivers/brother-dcpt700w/macos/OpenT700W.ppd` (the result must be `PASS`).
 
-## 2. Raster thật của macOS (quan sát ngày 2026-12-18)
+## 2. Real macOS raster (observed 2026-12-18)
 
-Raster là phiên bản **v3** (little-endian), không phải v2. Hai dòng stderr của test, chép nguyên văn:
+The raster is version **v3** (little-endian), not v2. The two stderr lines of the test, copied verbatim:
 
 ```
 RGB: V3 Little, HWResolution [600, 300], PageSize [595, 842], 4808x3433, 24 bpp, cupsColorSpace 1, ImagingBoundingBox [9, 9, 586, 833]
 Gray: V3 Little, HWResolution [600, 300], PageSize [595, 842], 4808x3433, 8 bpp, cupsColorSpace 18, ImagingBoundingBox [9, 9, 586, 833]
 ```
 
-macOS chỉ gửi vùng in (gốc raster ở 9 pt, 9 pt), nên filter lấy gốc từ `ImagingBoundingBox` và không cắt thêm; raster trang đầy đủ (bbox 0) vẫn bị cắt 75 px / 37 hàng.
+macOS sends only the printable area (the raster origin is at 9 pt, 9 pt), so the filter takes its origin from `ImagingBoundingBox` and does no further cropping. A full-page raster (bbox 0) is still cropped by 75 px / 37 rows.
 
-Các lệnh `cupsfilter` đã chạy được (không cần `-e`, `--ppd` hay sudo):
+The `cupsfilter` commands that worked (no `-e`, `--ppd` or sudo needed):
 
 ```sh
 /usr/sbin/cupsfilter -m application/pdf page.txt > page.pdf
-/usr/sbin/cupsfilter -p macos/OpenT700W.ppd -m application/vnd.cups-raster \
+/usr/sbin/cupsfilter -p drivers/brother-dcpt700w/macos/OpenT700W.ppd -m application/vnd.cups-raster \
     -o ColorModel=RGB -o PageSize=A4 page.pdf > out.ras      # Gray: -o ColorModel=Gray
 ```
 
-## 3. Checklist in thật (việc của người dùng)
+## 3. Real-printer checklist (for the user to do)
 
-Điền kết quả vào chỗ "Kết quả".
+Record the outcome in each "Result" line.
 
-1. [ ] Kiểm đường mạng và giao thức trước khi cài, gửi thẳng file golden:
-   `nc -w 10 <ip> 9100 < golden/out/dot-A4-Mono.prn`.
-   Máy in phải ra một trang có một chấm nhỏ ở góc trên trái.
-   Lưu ý: `golden/out` do `golden/run.sh` sinh ra (cần Docker/OrbStack, khoảng 5 phút) và không nằm trong git.
-   Kết quả: ______
-2. [ ] Build và cài:
+1. [ ] Check the network path and protocol before installing, by sending a golden file directly:
+   `nc -w 10 <ip> 9100 < drivers/brother-dcpt700w/golden/out/dot-A4-Mono.prn`.
+   The printer must output one page with a single small dot in the top-left corner.
+   Note: `drivers/brother-dcpt700w/golden/out` is produced by `drivers/brother-dcpt700w/golden/run.sh` (needs Docker/OrbStack, about 5 minutes) and is not in git.
+   Result: ______
+2. [ ] Build and install:
    - `cargo build --release -p rastertobrt700w`
-   - `sudo macos/install.sh <ip>`
-   - `lpstat -p DCP_T700W` phải báo `idle`.
+   - `sudo scripts/install.sh brother-dcpt700w <ip>`
+   - `lpstat -p DCP_T700W` must report `idle`.
 
-   Kết quả: ______
-3. [ ] In thử:
-   - tạo PDF thử bằng `cupsfilter -m application/pdf` từ một file text;
+   Result: ______
+3. [ ] Test print:
+   - create a test PDF with `cupsfilter -m application/pdf` from a text file;
    - `lp -d DCP_T700W -o PageSize=A4 -o ColorModel=RGB test.pdf`;
-   - lặp lại với `ColorModel=Gray` và `PageSize=Letter`;
-   - kiểm số bản: `lp -d DCP_T700W -n 2 test.pdf` phải in đúng 2 trang;
-   - hàng đợi dùng `printer-error-policy=abort-job`: filter lỗi chỉ huỷ job, hàng đợi không bị dừng.
+   - repeat with `ColorModel=Gray` and `PageSize=Letter`;
+   - check the copy count: `lp -d DCP_T700W -n 2 test.pdf` must print exactly 2 pages;
+   - the queue uses `printer-error-policy=abort-job`: a filter error only cancels the job and does not stop the queue.
 
-   Kết quả: ______
-4. [ ] Kiểm bản in:
-   - lề khoảng 3 mm, chữ không bị cắt;
-   - đường thẳng không răng cưa hay lệch giữa các dải 204 hàng;
-   - màu không lệch kênh;
-   - máy in không báo lỗi.
+   Result: ______
+4. [ ] Inspect the printout:
+   - margins of about 3 mm, text not clipped;
+   - straight lines have no jagged edges or offsets between the 204-row bands;
+   - no colour channel shift;
+   - the printer reports no error.
 
-   Kết quả: ______
-5. [ ] Hủy job đang in bằng `cancel -a DCP_T700W`. Máy in phải đẩy trang ra và không treo; job sau vẫn in được.
-   Kết quả: ______
-6. [ ] Kiểm cờ `D` (protocol §6.4):
-   - `cargo run -q --release -p brdump -- --reencode golden/out/grayramp-A4-Color.prn /tmp/grayramp-d00.prn`
-   - in cả `golden/out/grayramp-A4-Color.prn` và `/tmp/grayramp-d00.prn` qua `nc`;
-   - so vùng tối: có lem hay chậm hơn không.
+   Result: ______
+5. [ ] Cancel a running job with `cancel -a DCP_T700W`. The printer must eject the page and not hang, and later jobs must still print.
+   Result: ______
+6. [ ] Check the `D` flag (protocol section 6.4):
+   - `cargo run -q --release -p brdump -- --reencode drivers/brother-dcpt700w/golden/out/grayramp-A4-Color.prn /tmp/grayramp-d00.prn`
+   - print both `drivers/brother-dcpt700w/golden/out/grayramp-A4-Color.prn` and `/tmp/grayramp-d00.prn` through `nc`;
+   - compare the dark areas: look for smearing or slower printing.
 
-   Kết quả: ______
-7. [ ] Trường hợp biên Mono `last_y0 + 418 == H` (protocol §13.6): ghi "chưa kiểm" nếu không tạo được trang thử phù hợp.
-   Kết quả: ______
+   Result: ______
+7. [ ] Mono edge case `last_y0 + 418 == H` (protocol section 13.6): write "not checked" if no suitable test page can be made.
+   Result: ______
 
-## 4. Gỡ cài đặt
+## 4. Uninstall
 
 ```sh
-sudo macos/uninstall.sh
+sudo scripts/uninstall.sh brother-dcpt700w
 ```
