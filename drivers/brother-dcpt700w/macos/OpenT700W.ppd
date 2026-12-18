@@ -23,7 +23,7 @@
 *TTRasterizer: Type42
 *cupsVersion: 2.2
 *cupsManualCopies: True
-*cupsFilter2: "application/vnd.cups-raster application/vnd.brother-t700w 0 /Library/Printers/OpenT700W/Filter/rastertobrt700w"
+*cupsFilter2: "application/vnd.cups-raster application/vnd.brother-t700w 0 /Library/Printers/OpenPrinterDrivers/Filter/rastertobrt700w"
 
 *OpenUI *PageSize/Media Size: PickOne
 *OrderDependency: 10 AnySetup *PageSize
