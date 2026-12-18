@@ -179,3 +179,52 @@ fn cancel_before_start_outputs_nothing() {
     assert_eq!(r.unwrap(), Outcome::Cancelled { pages: 0 });
     assert!(out.is_empty());
 }
+
+/// Một trang đầy đủ rồi trang hai bị cắt cụt giữa dữ liệu.
+fn truncated_second_page() -> Vec<u8> {
+    let ok = page(A4, RES, false, Some(40), |_, _| WHITE);
+    let bad = page(A4, RES, false, None, |_, _| WHITE);
+    let mut data = stream(&[ok]);
+    data.extend(&bad[..bad.len().min(1796 + 5000)]);
+    data
+}
+
+struct CancelAtEof<'a> {
+    data: &'a [u8],
+    cancel: &'a AtomicBool,
+}
+
+impl std::io::Read for CancelAtEof<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.data.len().min(buf.len());
+        buf[..n].copy_from_slice(&self.data[..n]);
+        self.data = &self.data[n..];
+        if n == 0 {
+            self.cancel
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+        Ok(n)
+    }
+}
+
+#[test]
+fn error_on_second_page_still_ends_job() {
+    let (r, out) = run_with(&truncated_second_page(), false);
+    assert!(matches!(r, Err(FilterError::Raster(_))), "{r:?}");
+    assert_eq!(decode(&out).unwrap().pages.len(), 1);
+}
+
+#[test]
+fn truncation_after_cancel_is_cancelled() {
+    let data = truncated_second_page();
+    let cancel = AtomicBool::new(false);
+    let mut out = Vec::new();
+    let mut log = Vec::new();
+    let input = CancelAtEof {
+        data: &data,
+        cancel: &cancel,
+    };
+    let r = run(input, &mut out, &cancel, &mut log);
+    assert_eq!(r.unwrap(), Outcome::Cancelled { pages: 1 });
+    assert_eq!(decode(&out).unwrap().pages.len(), 1);
+}

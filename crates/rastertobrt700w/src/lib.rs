@@ -70,18 +70,50 @@ pub fn run<R: Read, W: Write>(
     let mut reader = RasterReader::new(BufReader::new(input))?;
     let mut job = JobWriter::new(output);
     let mut pages = 0;
-    let cancelled = 'job: loop {
+    match process_pages(&mut reader, &mut job, cancel, log, &mut pages) {
+        Ok(cancelled) => {
+            job.finish()?;
+            Ok(if cancelled {
+                Outcome::Cancelled { pages }
+            } else {
+                Outcome::Completed { pages }
+            })
+        }
+        Err(e) => {
+            // Job đã bắt đầu thì vẫn phải kết thúc đúng cách (best-effort).
+            if job.has_started() {
+                let _ = job.finish();
+            }
+            // Lỗi sau SIGTERM (upstream chết, pipe vỡ) chỉ là hệ quả của việc hủy.
+            if cancel.load(Ordering::Relaxed) {
+                Ok(Outcome::Cancelled { pages })
+            } else {
+                Err(e)
+            }
+        }
+    }
+}
+
+/// Trả về `true` nếu bị hủy giữa chừng.
+fn process_pages<R: Read, W: Write>(
+    reader: &mut RasterReader<BufReader<R>>,
+    job: &mut JobWriter<W>,
+    cancel: &AtomicBool,
+    log: &mut dyn Write,
+    pages: &mut usize,
+) -> Result<bool, FilterError> {
+    loop {
         if cancel.load(Ordering::Relaxed) {
-            break 'job true;
+            return Ok(true);
         }
         let Some(header) = reader.next_page()? else {
-            break 'job false;
+            return Ok(false);
         };
         let setup = PageSetup::from_header(&header).map_err(FilterError::Setup)?;
         let _ = writeln!(
             log,
             "INFO: Trang {}: {:?}, {:?}",
-            pages + 1,
+            *pages + 1,
             setup.paper,
             setup.mode
         );
@@ -96,7 +128,7 @@ pub fn run<R: Read, W: Write>(
         }
         for _ in 0..setup.paper.rows() {
             if cancel.load(Ordering::Relaxed) {
-                break 'job true;
+                return Ok(true);
             }
             match reader.read_line()? {
                 Some(line) => setup.crop_into(line, &mut cropped),
@@ -106,12 +138,6 @@ pub fn run<R: Read, W: Write>(
             page.push_row([planes.c, planes.m, planes.y, planes.k])?;
         }
         job.write_page(&page)?;
-        pages += 1;
-    };
-    job.finish()?;
-    Ok(if cancelled {
-        Outcome::Cancelled { pages }
-    } else {
-        Outcome::Completed { pages }
-    })
+        *pages += 1;
+    }
 }
