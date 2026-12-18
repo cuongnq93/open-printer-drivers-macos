@@ -12,7 +12,7 @@ drivers/<vendor>-<model>/
     ...              protocol encoder, debug tools (optional)
   macos/
     <Name>.ppd       *cupsFilter2 points at /Library/Printers/OpenPrinterDrivers/Filter/<FILTER_BIN>
-    install.conf     FILTER_CRATE, FILTER_BIN, PPD, DEFAULT_QUEUE, optional LEGACY_DIR
+    install.conf     FILTER_CRATE, FILTER_BIN, PPD, DEFAULT_QUEUE, optional LEGACY_NAME
   golden/            optional: harness that runs the vendor's filter for reference output
   docs/              optional: protocol notes, testing checklist
 ```
@@ -43,8 +43,9 @@ FILTER_BIN=rastertoexample
 PPD=Example.ppd
 # Default print queue name. Must be unique across drivers.
 DEFAULT_QUEUE=Example_Printer
-# Optional: an old install directory under /Library/Printers/ that install and uninstall remove.
-#LEGACY_DIR=/Library/Printers/OldExample
+# Optional: a single directory name under /Library/Printers that held an older install of this driver.
+# Install and uninstall remove it. Letters, digits, '.', '_' and '-' only.
+#LEGACY_NAME=OldExample
 ```
 
 ## Shared code
