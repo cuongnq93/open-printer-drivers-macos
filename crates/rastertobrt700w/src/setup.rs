@@ -35,6 +35,12 @@ impl PageSetup {
                 h.bits_per_color
             ));
         }
+        if h.color_order != 0 {
+            return Err(format!(
+                "cupsColorOrder={} không được hỗ trợ (cần 0, chunky)",
+                h.color_order
+            ));
+        }
         let near = |a: u32, b: u32| a.abs_diff(b) <= 1;
         let [pw, ph] = h.page_size;
         let paper = if near(pw, 595) && near(ph, 842) {
@@ -142,5 +148,12 @@ mod tests {
         assert_eq!((a4.left_crop_px, a4.top_skip_rows), (0, 0));
         let lt = PageSetup::from_header(&header([612, 792], [9, 9, 603, 783])).unwrap();
         assert_eq!((lt.left_crop_px, lt.top_skip_rows), (0, 0));
+    }
+
+    #[test]
+    fn rejects_non_chunky_color_order() {
+        let mut h = header([595, 842], [0; 4]);
+        h.color_order = 1;
+        assert!(PageSetup::from_header(&h).is_err());
     }
 }

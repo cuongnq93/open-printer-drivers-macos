@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 use rastertobrt700w::{run, Outcome};
 use std::fs::File;
 use std::io::{self, BufWriter, Read};

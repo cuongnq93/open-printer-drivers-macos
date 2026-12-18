@@ -38,6 +38,7 @@ Các lệnh `cupsfilter` đã chạy được (không cần `-e`, `--ppd` hay su
 1. [ ] Kiểm đường mạng và giao thức trước khi cài, gửi thẳng file golden:
    `nc -w 10 <ip> 9100 < golden/out/dot-A4-Mono.prn`.
    Máy in phải ra một trang có một chấm nhỏ ở góc trên trái.
+   Lưu ý: `golden/out` do `golden/run.sh` sinh ra (cần Docker/OrbStack, khoảng 5 phút) và không nằm trong git.
    Kết quả: ______
 2. [ ] Build và cài:
    - `cargo build --release -p rastertobrt700w`
@@ -48,7 +49,9 @@ Các lệnh `cupsfilter` đã chạy được (không cần `-e`, `--ppd` hay su
 3. [ ] In thử:
    - tạo PDF thử bằng `cupsfilter -m application/pdf` từ một file text;
    - `lp -d DCP_T700W -o PageSize=A4 -o ColorModel=RGB test.pdf`;
-   - lặp lại với `ColorModel=Gray` và `PageSize=Letter`.
+   - lặp lại với `ColorModel=Gray` và `PageSize=Letter`;
+   - kiểm số bản: `lp -d DCP_T700W -n 2 test.pdf` phải in đúng 2 trang;
+   - hàng đợi dùng `printer-error-policy=abort-job`: filter lỗi chỉ huỷ job, hàng đợi không bị dừng.
 
    Kết quả: ______
 4. [ ] Kiểm bản in:
