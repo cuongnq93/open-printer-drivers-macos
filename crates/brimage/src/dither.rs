@@ -14,7 +14,12 @@ pub struct Diffuser {
 impl Diffuser {
     pub fn new(width: usize, levels: u8) -> Self {
         assert!(levels >= 2, "levels phải >= 2");
-        Self { levels, cur: vec![0; width + 2], next: vec![0; width + 2], out: vec![0; width] }
+        Self {
+            levels,
+            cur: vec![0; width + 2],
+            next: vec![0; width + 2],
+            out: vec![0; width],
+        }
     }
 
     /// `ink`: lượng mực 0..=255 của mỗi pixel trong dòng.

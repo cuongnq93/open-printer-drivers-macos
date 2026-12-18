@@ -68,7 +68,12 @@ impl ColorPipeline for SimplePipeline {
                     *k = ink_curve(255 - g);
                 }
                 self.diff[3].process(&self.ink[3]);
-                PlaneLine { c: &self.zero, m: &self.zero, y: &self.zero, k: self.diff[3].output() }
+                PlaneLine {
+                    c: &self.zero,
+                    m: &self.zero,
+                    y: &self.zero,
+                    k: self.diff[3].output(),
+                }
             }
         }
     }
