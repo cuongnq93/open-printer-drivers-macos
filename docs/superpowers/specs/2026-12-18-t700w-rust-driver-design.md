@@ -2,7 +2,7 @@
 
 - Ngày: 2026-12-18
 - Phạm vi spec: Giai đoạn 0 (giải mã giao thức) và Giai đoạn 1 (v1 in được)
-- Trạng thái: đã duyệt thiết kế, chờ review spec
+- Trạng thái: đã duyệt; sửa đổi sau giai đoạn 0 ở mục 12 (mục 12 thay thế các phần mâu thuẫn ở mục 3, 4, 5, 7)
 
 ## 1. Bối cảnh
 
@@ -188,3 +188,59 @@ Spec này chỉ bao giai đoạn 0 và 1.
 | Máy in cần header lấy từ `brheadpara*.bin` (nhúng trong filter) | Coi đây là dữ liệu hằng của giao thức, ghi lại trong `docs/protocol.md`. |
 | qemu chạy filter i386 chậm hoặc lỗi | Dùng Lima/UTM VM x86 thay cho Docker. |
 | Màu của `SimplePipeline` kém | Chấp nhận ở v1, xử lý ở giai đoạn 2. |
+
+## 12. Sửa đổi sau giai đoạn 0 (2026-12-18)
+
+Giai đoạn 0 cho thấy máy in không nhận raster theo từng dòng (xem `docs/protocol.md`). Mục này **thay thế** các phần mâu thuẫn ở mục 3, 4, 5 và 7. Người dùng đã duyệt điểm 12.1.
+
+### 12.1 Độ phân giải raster: 600×300 dpi
+
+- PPD yêu cầu `HWResolution [600 300]`. `cgpdftoraster` của macOS tự dựng ảnh 600 dpi ngang × 300 dpi dọc, nên filter không phải tự giảm độ phân giải.
+- Mỗi dòng raster là một **hàng in** (cách nhau 1/300 inch). Hàng thứ `j` ứng với toạ độ `y = 2j` trong `docs/protocol.md`.
+- Filter từ chối raster có độ phân giải khác `600×300`.
+
+### 12.2 Hình học trang: lấy theo bảng của Brother
+
+- Vùng in lấy theo `inf/paperinfij2` và `inf/ImagingArea` của Brother:
+  - A4: rộng 4808 px, cao 6868 dòng 600 dpi, tức 3434 hàng in. Lề trái 9 pt, lề trên 9 pt.
+  - Letter: rộng 4952 px, cao 6452 dòng, tức 3226 hàng in. Lề trái 9 pt, lề trên 9 pt.
+- Khổ giấy nhận ra từ `PageSize` của header raster: 595×842 pt là A4, 612×792 pt là Letter, sai số ±1 pt. Khổ khác bị từ chối.
+- Filter cắt raster (trang đầy đủ, gốc ở góc trên trái) theo vùng in:
+  - lề trái = 9 × 600 / 72 = 75 px;
+  - lề trên = ⌊9 × 300 / 72⌋ = 37 hàng (lệch nửa hàng 300 dpi, tức khoảng 0,04 mm, chấp nhận được).
+  - Phần vùng in nằm ngoài raster được độn trắng.
+- Quy tắc này thay cho câu "không tự co giãn ảnh" ở mục 7: filter vẫn không co giãn, chỉ cắt và độn.
+
+### 12.3 Chế độ màu theo không gian màu raster
+
+- Raster RGB 8-bit (`cupsColorSpace` 1 hoặc 19, `cupsBitsPerPixel` 24) là chế độ Color.
+- Raster Gray 8-bit (`cupsColorSpace` 0 hoặc 18, `cupsBitsPerPixel` 8) là chế độ Mono: chỉ dùng mực K, không trộn màu.
+- Không gian màu khác bị từ chối.
+
+### 12.4 Encoder (`brcmd`)
+
+- Input: mỗi hàng in gồm 4 plane C, M, Y, K. Mỗi plane có `W` phần tử, mỗi phần tử là mức giọt 0…4. Ở chế độ Mono chỉ dùng plane K.
+- Encoder **giữ đệm một trang** dưới dạng hàng đã nén. Hàng toàn số 0 không tốn bộ nhớ. Trường hợp xấu nhất (A4 màu đặc) khoảng 37 MB.
+  - Lý do: lịch pass Color cần 204 hàng phía trước, còn lịch Mono phụ thuộc nội dung (`docs/protocol.md` §9.3, §9.4). Đệm cả trang đơn giản hơn nhiều so với đệm theo dải, mà bộ nhớ vẫn chấp nhận được trên Mac.
+  - Raster RGB đầu vào vẫn xử lý theo luồng từng dòng.
+- Cờ `D` ở đầu pass màu luôn là `00` (`docs/protocol.md` §6.4). Vì vậy golden test so từng byte phải che byte `D`.
+- Có thêm bộ giải mã (`brcmd::decode`), dùng cho `brdump` và cho test.
+
+### 12.5 Pipeline ảnh
+
+- `SimplePipeline` chạy với `levels = 5`.
+- Thêm `INK_LIMIT` (hằng số, mặc định 242/255): lượng mực tối đa của một plane. Khi đó vùng đặc dùng xen mức 3 và 4, giống filter gốc (khoảng 80% mức 4). Mục đích là tránh thừa mực trên giấy thường.
+- Đường cong mực dùng bảng tra 256 phần tử.
+
+### 12.6 Hủy job (SIGTERM)
+
+- Rust `std` không có API bắt tín hiệu. Spec cấm `unsafe` và FFI trong code của dự án, nên **riêng binary filter** được dùng crate `signal-hook` (API an toàn) để bắt SIGTERM.
+- Khi nhận SIGTERM:
+  - nếu đã bắt đầu job thì phát `1B 40` (kết thúc job) rồi thoát mã 0;
+  - trang đang dựng dở thì bỏ, vì encoder chỉ ghi khi đã có đủ trang.
+
+### 12.7 Kiểm chứng định dạng raster thật của macOS
+
+- Không commit file raster mẫu, vì quá lớn.
+- Thay vào đó có một test (`#[ignore]`, chỉ chạy trên macOS) gọi `cupsfilter` với PPD của dự án để tạo raster thật từ một PDF, đưa qua filter và kiểm tra kết quả.
+- Phiên bản raster và các trường header quan sát được ghi lại trong `docs/testing.md`.
