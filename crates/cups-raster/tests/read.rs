@@ -65,13 +65,11 @@ fn v2_compressed_lines() {
     let h = header(4, 3, 24, CSPACE_RGB);
     let data = vec![
         // dòng 0, lặp thêm 1 lần (thành dòng 0 và 1)
-        1,
-        1, 10, 20, 30,                // 2 pixel giống nhau
-        255, 1, 2, 3, 4, 5, 6,        // 257-255 = 2 pixel literal
+        1, 1, 10, 20, 30, // 2 pixel giống nhau
+        255, 1, 2, 3, 4, 5, 6, // 257-255 = 2 pixel literal
         // dòng 2
-        0,
-        0, 7, 8, 9,                   // 1 pixel
-        128,                          // phần còn lại của dòng là trắng
+        0, 0, 7, 8, 9,   // 1 pixel
+        128, // phần còn lại của dòng là trắng
     ];
     let s = stream(b"2SaR", Endian::Little, &[(h, data)]);
     let mut r = RasterReader::new(Cursor::new(s)).unwrap();
@@ -91,7 +89,11 @@ fn next_page_skips_unread_lines() {
     let h1 = header(2, 3, 8, CSPACE_W);
     let mut h2 = header(2, 1, 8, CSPACE_W);
     h2.page_size_name = "Letter".into();
-    let data = stream(b"3SaR", Endian::Little, &[(h1, vec![0; 6]), (h2.clone(), vec![42, 43])]);
+    let data = stream(
+        b"3SaR",
+        Endian::Little,
+        &[(h1, vec![0; 6]), (h2.clone(), vec![42, 43])],
+    );
     let mut r = RasterReader::new(Cursor::new(data)).unwrap();
     r.next_page().unwrap().unwrap();
     r.read_line().unwrap();
@@ -101,7 +103,9 @@ fn next_page_skips_unread_lines() {
 
 #[test]
 fn bad_sync() {
-    let err = RasterReader::new(Cursor::new(b"%PDF-1.7".to_vec())).err().unwrap();
+    let err = RasterReader::new(Cursor::new(b"%PDF-1.7".to_vec()))
+        .err()
+        .unwrap();
     assert!(matches!(err, RasterError::BadSync(s) if &s == b"%PDF"));
 }
 

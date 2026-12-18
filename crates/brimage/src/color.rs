@@ -14,5 +14,10 @@ pub fn ink_curve(ink: u8) -> u8 {
 pub fn rgb_to_cmyk(r: u8, g: u8, b: u8) -> [u8; 4] {
     let (c, m, y) = (255 - r, 255 - g, 255 - b);
     let k = (c.min(m).min(y) as f32 * GCR).round() as u8;
-    [ink_curve(c - k), ink_curve(m - k), ink_curve(y - k), ink_curve(k)]
+    [
+        ink_curve(c - k),
+        ink_curve(m - k),
+        ink_curve(y - k),
+        ink_curve(k),
+    ]
 }

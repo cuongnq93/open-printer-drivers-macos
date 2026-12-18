@@ -22,19 +22,27 @@ impl<R: Read> RasterReader<R> {
     pub fn new(mut inner: R) -> Result<Self, RasterError> {
         let mut sync = [0u8; 4];
         let n = read_full(&mut inner, &mut sync)?;
-        let (endian, version) = match &sync[..n] {
-            b"RaSt" | b"tSaR" => {
-                return Err(RasterError::Unsupported(
-                    "CUPS Raster v1 (RaSt) không được hỗ trợ; chỉ hỗ trợ v2 (RaS2) và v3 (RaS3)".into(),
-                ))
-            }
-            b"RaS2" => (Endian::Big, Version::V2),
-            b"2SaR" => (Endian::Little, Version::V2),
-            b"RaS3" => (Endian::Big, Version::V3),
-            b"3SaR" => (Endian::Little, Version::V3),
-            _ => return Err(RasterError::BadSync(sync)),
-        };
-        Ok(Self { inner, endian, version, header: None, rows_left: 0, repeat_left: 0, line: Vec::new() })
+        let (endian, version) =
+            match &sync[..n] {
+                b"RaSt" | b"tSaR" => return Err(RasterError::Unsupported(
+                    "CUPS Raster v1 (RaSt) không được hỗ trợ; chỉ hỗ trợ v2 (RaS2) và v3 (RaS3)"
+                        .into(),
+                )),
+                b"RaS2" => (Endian::Big, Version::V2),
+                b"2SaR" => (Endian::Little, Version::V2),
+                b"RaS3" => (Endian::Big, Version::V3),
+                b"3SaR" => (Endian::Little, Version::V3),
+                _ => return Err(RasterError::BadSync(sync)),
+            };
+        Ok(Self {
+            inner,
+            endian,
+            version,
+            header: None,
+            rows_left: 0,
+            repeat_left: 0,
+            line: Vec::new(),
+        })
     }
 
     pub fn version(&self) -> Version {
@@ -100,7 +108,9 @@ impl<R: Read> RasterReader<R> {
             } else if c < 128 {
                 let len = (c as usize + 1) * bpp;
                 if pos + len > n {
-                    return Err(RasterError::Corrupt(format!("run dài {len} byte vượt quá dòng tại {pos}")));
+                    return Err(RasterError::Corrupt(format!(
+                        "run dài {len} byte vượt quá dòng tại {pos}"
+                    )));
                 }
                 let mut px = vec![0u8; bpp];
                 self.inner.read_exact(&mut px)?;
@@ -111,7 +121,9 @@ impl<R: Read> RasterReader<R> {
             } else {
                 let len = (257 - c as usize) * bpp;
                 if pos + len > n {
-                    return Err(RasterError::Corrupt(format!("literal dài {len} byte vượt quá dòng tại {pos}")));
+                    return Err(RasterError::Corrupt(format!(
+                        "literal dài {len} byte vượt quá dòng tại {pos}"
+                    )));
                 }
                 self.inner.read_exact(&mut self.line[pos..pos + len])?;
                 pos += len;

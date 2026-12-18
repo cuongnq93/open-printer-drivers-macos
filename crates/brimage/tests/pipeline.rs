@@ -100,7 +100,10 @@ fn pipeline_gray_uses_only_k_with_expected_density() {
     }
     let mean = k_sum as f64 / (w * h) as f64;
     let expected = ink_curve(127) as f64 / 255.0;
-    assert!((mean - expected).abs() < 0.01, "mean = {mean}, expected = {expected}");
+    assert!(
+        (mean - expected).abs() < 0.01,
+        "mean = {mean}, expected = {expected}"
+    );
 }
 
 #[test]

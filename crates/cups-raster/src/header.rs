@@ -65,7 +65,10 @@ impl PageHeader {
         let name = &buf[OFF_PAGE_SIZE_NAME..OFF_PAGE_SIZE_NAME + STR_LEN];
         let end = name.iter().position(|&b| b == 0).unwrap_or(STR_LEN);
         let h = PageHeader {
-            hw_resolution: [get(buf, OFF_HW_RESOLUTION, e), get(buf, OFF_HW_RESOLUTION + 4, e)],
+            hw_resolution: [
+                get(buf, OFF_HW_RESOLUTION, e),
+                get(buf, OFF_HW_RESOLUTION + 4, e),
+            ],
             imaging_bbox: [
                 get(buf, OFF_IMAGING_BBOX, e),
                 get(buf, OFF_IMAGING_BBOX + 4, e),
