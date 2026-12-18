@@ -1,0 +1,11 @@
+# Gói gốc của Brother: không commit
+*.deb
+*.tar.gz
+*.BCM
+brheadpara*.bin
+
+# Đầu ra golden tạo từ filter gốc
+golden/out/
+
+# Rust
+/target/
