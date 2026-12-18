@@ -20,7 +20,7 @@ const OFF_COLOR_ORDER: usize = 396;
 const OFF_COLOR_SPACE: usize = 400;
 const OFF_PAGE_SIZE_NAME: usize = 1732;
 const STR_LEN: usize = 64;
-/// Giới hạn chiều rộng/cao (pixel) để header hỏng không gây cấp phát quá lớn.
+/// Maximum width/height (pixels), so that a corrupt header cannot cause an oversized allocation.
 const MAX_DIMENSION: u32 = 30_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -95,19 +95,19 @@ impl PageHeader {
     fn validate(&self) -> Result<(), RasterError> {
         if self.color_order != 0 {
             return Err(RasterError::Unsupported(format!(
-                "cupsColorOrder={} (chỉ hỗ trợ chunky = 0)",
+                "cupsColorOrder={} (only chunky = 0 is supported)",
                 self.color_order
             )));
         }
         if self.width == 0 || self.height == 0 {
             return Err(RasterError::Unsupported(format!(
-                "kích thước trang {}x{}",
+                "page size {}x{}",
                 self.width, self.height
             )));
         }
         if self.width > MAX_DIMENSION || self.height > MAX_DIMENSION {
             return Err(RasterError::Unsupported(format!(
-                "kích thước trang {}x{} vượt quá giới hạn {MAX_DIMENSION}",
+                "page size {}x{} exceeds the limit {MAX_DIMENSION}",
                 self.width, self.height
             )));
         }
@@ -120,7 +120,7 @@ impl PageHeader {
         let expected = self.width as u64 * self.bits_per_pixel as u64 / 8;
         if self.bytes_per_line as u64 != expected {
             return Err(RasterError::Unsupported(format!(
-                "cupsBytesPerLine={} (mong đợi {expected})",
+                "cupsBytesPerLine={} (expected {expected})",
                 self.bytes_per_line
             )));
         }
@@ -131,7 +131,7 @@ impl PageHeader {
         (self.bits_per_pixel / 8) as usize
     }
 
-    /// Byte dùng để tô "phần còn lại của dòng" trong nén v2: trắng là 0xFF với không gian màu cộng.
+    /// Byte used to fill "the rest of the line" in v2 compression: white is 0xFF for additive colour spaces.
     pub(crate) fn blank_byte(&self) -> u8 {
         match self.color_space {
             0 | 1 | 17 | 18 | 19 | 20 => 0xFF,

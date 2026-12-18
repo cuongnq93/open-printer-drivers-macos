@@ -18,7 +18,7 @@ fn load(path: &str) -> Result<dcpt700w_protocol::DecodedJob, String> {
 fn run(args: &[String]) -> Result<(), String> {
     if args.first().map(String::as_str) == Some("--reencode") {
         let [_, input, output] = args else {
-            return Err("thiếu tham số".into());
+            return Err("missing argument".into());
         };
         let bytes = brdump::reencode(&load(input)?).map_err(|e| e.to_string())?;
         fs::write(output, bytes).map_err(|e| format!("{output}: {e}"))?;
@@ -27,7 +27,7 @@ fn run(args: &[String]) -> Result<(), String> {
     let job = load(&args[0])?;
     print!("{}", brdump::summarize(&job));
     if args.get(1).map(String::as_str) == Some("--pgm") {
-        let dir = PathBuf::from(args.get(2).ok_or("thiếu thư mục cho --pgm")?);
+        let dir = PathBuf::from(args.get(2).ok_or("missing directory for --pgm")?);
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         for (i, page) in job.pages.iter().enumerate() {
             for (q, name) in brdump::PLANE_NAMES.iter().enumerate() {

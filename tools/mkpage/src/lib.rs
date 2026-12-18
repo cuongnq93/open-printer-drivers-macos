@@ -1,4 +1,4 @@
-//! Sinh ảnh thử PPM (P6) có điểm ảnh biết trước, làm đầu vào cho filter gốc.
+//! Generates PPM (P6) test images with known pixels, used as input for the original filter.
 use std::io::{self, Write};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,7 +18,7 @@ pub enum Pattern {
 }
 
 pub const DOT: (u32, u32) = (100, 200);
-/// (x0, y0, x1, y1), x1 và y1 không bao gồm.
+/// (x0, y0, x1, y1), x1 and y1 are exclusive.
 pub const RECT: (u32, u32, u32, u32) = (600, 1200, 1200, 1800);
 pub const HLINE_Y: u32 = 300;
 
@@ -63,7 +63,7 @@ impl Pattern {
     }
 }
 
-/// Màu của điểm (x, y) trong ảnh rộng `w`.
+/// Colour of the pixel (x, y) in an image `w` wide.
 pub fn pixel(p: Pattern, x: u32, y: u32, w: u32) -> [u8; 3] {
     match p {
         Pattern::White => WHITE,

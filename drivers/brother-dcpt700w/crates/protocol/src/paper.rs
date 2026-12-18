@@ -11,7 +11,7 @@ pub enum Mode {
 }
 
 impl Paper {
-    /// Chiều rộng vùng in, pixel 600 dpi (`W`).
+    /// Width of the printable area, in 600 dpi pixels (`W`).
     pub fn width(self) -> usize {
         match self {
             Paper::A4 => 4808,
@@ -19,7 +19,7 @@ impl Paper {
         }
     }
 
-    /// Chiều cao vùng in, dòng 600 dpi (`H`).
+    /// Height of the printable area, in 600 dpi lines (`H`).
     pub fn height_lines(self) -> u32 {
         match self {
             Paper::A4 => 6868,
@@ -27,13 +27,13 @@ impl Paper {
         }
     }
 
-    /// Số hàng in 300 dpi (`H / 2`).
+    /// Number of 300 dpi print rows (`H / 2`).
     pub fn rows(self) -> usize {
         (self.height_lines() / 2) as usize
     }
 }
 
-/// `PAGE_HDR` của A4 Color (docs/protocol.md §3). Các biến thể khác chỉ khác vài byte (§4).
+/// `PAGE_HDR` of A4 Color (docs/protocol.md §3). Other variants differ by only a few bytes (§4).
 const BASE: [u8; 50] = [
     0x52, 0x02, 0x01, 0x49, 0x41, 0x4D, 0x08, 0x44, 0x00, 0x4E, 0x04, 0x00, 0x4E, 0x05, 0x00, 0x50,
     0x80, 0x00, 0xD1, 0x54, 0x03, 0x73, 0x01, 0x53, 0x4A, 0x00, 0x49, 0x00, 0x49, 0x00, 0x49, 0x00,
@@ -71,7 +71,7 @@ pub fn page_header(paper: Paper, mode: Mode) -> &'static [u8; 50] {
     }
 }
 
-/// Nhận ra (khổ, chế độ) từ 50 byte `PAGE_HDR`.
+/// Recognises (size, mode) from the 50 bytes of `PAGE_HDR`.
 pub(crate) fn identify_header(bytes: &[u8]) -> Option<(Paper, Mode)> {
     [Paper::A4, Paper::Letter]
         .into_iter()

@@ -11,12 +11,12 @@ impl fmt::Display for EncodeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             EncodeError::RowLength { expected, got } => {
-                write!(f, "hàng dài {got} pixel, cần {expected}")
+                write!(f, "row is {got} pixels long, need {expected}")
             }
             EncodeError::Level { x, level } => {
-                write!(f, "mức giọt {level} tại x={x} vượt quá 4")
+                write!(f, "drop level {level} at x={x} exceeds 4")
             }
-            EncodeError::TooManyRows { max } => write!(f, "trang chỉ có {max} hàng in"),
+            EncodeError::TooManyRows { max } => write!(f, "page has only {max} print rows"),
         }
     }
 }
@@ -50,16 +50,16 @@ pub enum DecodeError {
 impl fmt::Display for DecodeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            DecodeError::Truncated { offset } => write!(f, "dữ liệu bị cụt tại {offset:#x}"),
+            DecodeError::Truncated { offset } => write!(f, "data truncated at {offset:#x}"),
             DecodeError::Unexpected {
                 offset,
                 byte,
                 expected,
             } => {
-                write!(f, "byte {byte:#04x} tại {offset:#x}, mong đợi {expected}")
+                write!(f, "byte {byte:#04x} at {offset:#x}, expected {expected}")
             }
             DecodeError::UnknownHeader { offset } => {
-                write!(f, "header trang không nhận ra tại {offset:#x}")
+                write!(f, "unrecognised page header at {offset:#x}")
             }
             DecodeError::RowLength {
                 offset,
@@ -68,11 +68,11 @@ impl fmt::Display for DecodeError {
             } => {
                 write!(
                     f,
-                    "hàng tại {offset:#x} giải nén ra {got} byte, cần {expected}"
+                    "row at {offset:#x} decompressed to {got} bytes, need {expected}"
                 )
             }
             DecodeError::BadPosition { offset, detail } => {
-                write!(f, "vị trí sai tại {offset:#x}: {detail}")
+                write!(f, "bad position at {offset:#x}: {detail}")
             }
         }
     }

@@ -1,8 +1,8 @@
-//! Đóng gói 4 bit/pixel và nén hàng (docs/protocol.md §7, §8).
+//! 4-bit/pixel packing and row compression (docs/protocol.md §7, §8).
 use crate::DecodeError;
 
-/// Xoá `out` rồi đóng gói mức giọt (mỗi pixel một byte, 0..=4) thành 4 bit/pixel:
-/// pixel chẵn ở nibble cao, pixel lẻ ở nibble thấp.
+/// Clears `out`, then packs drop levels (one byte per pixel, 0..=4) into 4 bits/pixel:
+/// even pixels in the high nibble, odd pixels in the low nibble.
 pub fn pack_row(levels: &[u8], out: &mut Vec<u8>) {
     out.clear();
     for pair in levels.chunks(2) {
@@ -11,7 +11,7 @@ pub fn pack_row(levels: &[u8], out: &mut Vec<u8>) {
     }
 }
 
-/// Xoá `out` rồi tách mỗi byte thành 2 phần tử (nibble cao trước).
+/// Clears `out`, then splits each byte into 2 elements (high nibble first).
 pub fn unpack_row(packed: &[u8], out: &mut Vec<u8>) {
     out.clear();
     for &b in packed {
@@ -20,7 +20,7 @@ pub fn unpack_row(packed: &[u8], out: &mut Vec<u8>) {
     }
 }
 
-/// Nén một hàng đã đóng gói, nối vào `out`. Đúng thuật toán của filter gốc (§8).
+/// Compresses one packed row, appending to `out`. Same algorithm as the original filter (§8).
 pub fn compress_row(row: &[u8], out: &mut Vec<u8>) {
     let mut i = 0;
     while i < row.len() {
@@ -45,7 +45,7 @@ pub fn compress_row(row: &[u8], out: &mut Vec<u8>) {
     }
 }
 
-/// Giải nén payload của lệnh `G`, nối vào `out`. Offset trong lỗi tính từ đầu `payload`.
+/// Decompresses the payload of a `G` command, appending to `out`. Offsets in errors are counted from the start of `payload`.
 pub fn decompress(payload: &[u8], out: &mut Vec<u8>) -> Result<(), DecodeError> {
     let mut i = 0;
     while i < payload.len() {

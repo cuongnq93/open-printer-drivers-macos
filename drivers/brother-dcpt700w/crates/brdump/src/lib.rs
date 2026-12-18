@@ -1,4 +1,4 @@
-//! Công cụ debug: tóm tắt, xuất ảnh plane và mã hoá lại luồng lệnh DCP-T700W.
+//! Debug tool: summarises, dumps plane images and re-encodes DCP-T700W command streams.
 #![forbid(unsafe_code)]
 
 use dcpt700w_protocol::{unpack_row, DecodedJob, DecodedPage, JobWriter, PageBuffer};
@@ -14,7 +14,7 @@ pub fn summarize(job: &DecodedJob) -> String {
         let lines: u64 = p.feeds.iter().map(|&u| u as u64).sum::<u64>() / 40;
         let _ = writeln!(
             s,
-            "page {}: {:?} {:?}, kéo giấy {lines} dòng, {} pass",
+            "page {}: {:?} {:?}, paper feed {lines} lines, {} pass",
             i + 1,
             p.paper,
             p.mode,
@@ -23,7 +23,7 @@ pub fn summarize(job: &DecodedJob) -> String {
         for (name, rows) in PLANE_NAMES.iter().zip(&p.planes) {
             let n = rows.iter().filter(|r| r.is_some()).count();
             if n > 0 {
-                let _ = writeln!(s, "  plane {name}: {n} hàng có mực");
+                let _ = writeln!(s, "  plane {name}: {n} rows with ink");
             }
         }
         for pass in &p.passes {
@@ -36,7 +36,7 @@ pub fn summarize(job: &DecodedJob) -> String {
     s
 }
 
-/// Ảnh PGM (P5) của một plane: mỗi hàng in là một dòng ảnh; 255 = không mực, tối dần theo mức giọt.
+/// PGM (P5) image of one plane: each print row is one image line; 255 = no ink, darker with the drop level.
 pub fn write_pgm<W: Write>(out: &mut W, page: &DecodedPage, plane: usize) -> io::Result<()> {
     let w = page.paper.width();
     write!(out, "P5\n{w} {}\n255\n", page.paper.rows())?;
@@ -58,7 +58,7 @@ pub fn write_pgm<W: Write>(out: &mut W, page: &DecodedPage, plane: usize) -> io:
     Ok(())
 }
 
-/// Mã hoá lại job đã giải mã bằng encoder của dự án (cờ `D` thành 00).
+/// Re-encodes a decoded job with the project's encoder (the `D` flag becomes 00).
 pub fn reencode(job: &DecodedJob) -> io::Result<Vec<u8>> {
     let mut writer = JobWriter::new(Vec::new());
     let mut levels = Vec::new();

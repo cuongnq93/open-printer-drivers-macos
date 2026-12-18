@@ -1,4 +1,4 @@
-//! Tạo raster thật bằng cupsfilter của macOS với PPD của dự án, đưa qua filter (spec §12.7).
+//! Generates real raster with macOS cupsfilter using the project's PPD and feeds it through the filter (spec §12.7).
 #![cfg(target_os = "macos")]
 
 use cups_raster::RasterReader;
@@ -13,17 +13,17 @@ fn cupsfilter(args: &[&str]) -> Vec<u8> {
     let out = Command::new("/usr/sbin/cupsfilter")
         .args(args)
         .output()
-        .expect("chạy được /usr/sbin/cupsfilter");
+        .expect("run /usr/sbin/cupsfilter");
     assert!(
         out.status.success(),
-        "cupsfilter {args:?} lỗi: {}",
+        "cupsfilter {args:?} failed: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     out.stdout
 }
 
 #[test]
-#[ignore = "chỉ trên macOS: cargo test -p rastertobrt700w --test macos_cupsfilter -- --ignored --nocapture"]
+#[ignore = "macOS only: cargo test -p rastertobrt700w --test macos_cupsfilter -- --ignored --nocapture"]
 fn real_macos_raster_color_and_mono() {
     let driver = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let ppd = driver.join("macos/OpenT700W.ppd");
@@ -51,7 +51,7 @@ fn real_macos_raster_color_and_mono() {
             pdf.to_str().unwrap(),
         ]);
         let mut reader = RasterReader::new(&raster[..]).unwrap();
-        let h = reader.next_page().unwrap().expect("có ít nhất một trang");
+        let h = reader.next_page().unwrap().expect("at least one page");
         eprintln!(
             "{model}: {:?} {:?}, HWResolution {:?}, PageSize {:?}, {}x{}, {} bpp, cupsColorSpace {}, ImagingBoundingBox {:?}",
             reader.version(),
@@ -78,7 +78,7 @@ fn real_macos_raster_color_and_mono() {
         assert_eq!((page.paper, page.mode), (Paper::A4, mode));
         assert!(
             page.planes[3].iter().any(Option::is_some),
-            "chữ đen phải có mực K"
+            "black text must have K ink"
         );
     }
 }

@@ -35,7 +35,7 @@ fn dot_has_exactly_one_black_pixel() {
 fn names_round_trip() {
     for p in Pattern::ALL {
         assert_eq!(Pattern::from_name(p.name()), Some(p));
-        assert!(!p.name().contains('-'), "tên mẫu không được chứa '-'");
+        assert!(!p.name().contains('-'), "pattern name must not contain '-'");
     }
     assert_eq!(Pattern::from_name("nope"), None);
 }

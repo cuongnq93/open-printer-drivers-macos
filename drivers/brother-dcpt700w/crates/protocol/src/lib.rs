@@ -1,4 +1,4 @@
-//! Mã hoá và giải mã luồng lệnh của Brother DCP-T700W (xem docs/protocol.md).
+//! Encodes and decodes Brother DCP-T700W command streams (see docs/protocol.md).
 #![forbid(unsafe_code)]
 
 mod compress;

@@ -14,13 +14,13 @@ fn main() -> ExitCode {
     }
     let cancel = Arc::new(AtomicBool::new(false));
     if let Err(e) = signal_hook::flag::register(signal_hook::consts::SIGTERM, Arc::clone(&cancel)) {
-        eprintln!("WARNING: không đăng ký được SIGTERM: {e}");
+        eprintln!("WARNING: could not register SIGTERM handler: {e}");
     }
     let input: Box<dyn Read> = match args.get(6) {
         Some(path) => match File::open(path) {
             Ok(f) => Box::new(f),
             Err(e) => {
-                eprintln!("ERROR: không mở được {}: {e}", path.to_string_lossy());
+                eprintln!("ERROR: cannot open {}: {e}", path.to_string_lossy());
                 return ExitCode::FAILURE;
             }
         },
@@ -29,11 +29,11 @@ fn main() -> ExitCode {
     let output = BufWriter::new(io::stdout().lock());
     match run(input, output, &cancel, &mut io::stderr()) {
         Ok(Outcome::Completed { pages }) => {
-            eprintln!("INFO: Đã xử lý {pages} trang");
+            eprintln!("INFO: Processed {pages} pages");
             ExitCode::SUCCESS
         }
         Ok(Outcome::Cancelled { pages }) => {
-            eprintln!("INFO: Job bị hủy sau {pages} trang");
+            eprintln!("INFO: Job cancelled after {pages} pages");
             ExitCode::SUCCESS
         }
         Err(e) => {

@@ -1,10 +1,10 @@
-# Gói gốc của Brother: không commit
+# Original Brother packages: do not commit
 *.deb
 *.tar.gz
 *.BCM
 brheadpara*.bin
 
-# Đầu vào/đầu ra golden tạo từ filter gốc, ở mọi driver
+# Golden inputs/outputs generated from the original filter, for every driver
 **/golden/in/
 **/golden/out/
 **/golden/probe/in*/

@@ -1,10 +1,10 @@
 #!/bin/sh
-# Chạy trong container: mọi /in/*.ppm.gz × {Color, Mono} → /out/*.prn
+# Runs inside the container: every /in/*.ppm.gz x {Color, Mono} -> /out/*.prn
 set -eu
 BR=/opt/brother/Printers/dcpt700w
 fail=0
 for gz in /in/*.ppm.gz; do
-  base=$(basename "$gz" .ppm.gz)      # ví dụ: black-A4
+  base=$(basename "$gz" .ppm.gz)      # example: black-A4
   paper=${base##*-}
   for mode in Color Mono; do
     rc=/tmp/rc-$paper-$mode

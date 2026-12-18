@@ -2,7 +2,7 @@ use halftone::color::{InkConfig, InkCurve};
 use halftone::dither::Diffuser;
 use halftone::{ColorPipeline, InputFormat, SimplePipeline};
 
-/// Thông số của DCP-T700W, dùng làm cấu hình test.
+/// DCP-T700W parameters, used as the test configuration.
 const INK: InkConfig = InkConfig {
     gamma: 1.4,
     limit: 242,
@@ -21,7 +21,7 @@ fn color_conversion_primaries() {
     assert_eq!(curve().rgb_to_cmyk(0, 255, 255), [INK_LIMIT, 0, 0, 0]);
     assert_eq!(curve().rgb_to_cmyk(255, 0, 255), [0, INK_LIMIT, 0, 0]);
     assert_eq!(curve().rgb_to_cmyk(255, 255, 0), [0, 0, INK_LIMIT, 0]);
-    // Xám trung tính chỉ dùng K
+    // Neutral grey uses only K
     let [c, m, y, k] = curve().rgb_to_cmyk(128, 128, 128);
     assert_eq!((c, m, y), (0, 0, 0));
     assert_eq!(k, curve().apply(127));
@@ -84,7 +84,7 @@ fn diffuser_preserves_density_five_levels() {
 
 #[test]
 fn diffuser_non_divisor_levels_saturate_without_error_buildup() {
-    // levels = 8 → max_q = 7 không chia hết 4080
+    // levels = 8 -> max_q = 7 does not divide 4080 evenly
     let w = 300;
     let mut d = Diffuser::new(w, 8);
     let full = vec![255u8; w];
@@ -112,7 +112,7 @@ fn pipeline_white_rgb_has_no_ink() {
     }
 }
 
-/// Plane đặc ở 5 mức: mọi điểm là mức 3 hoặc 4, mật độ trung bình ≈ INK_LIMIT/255.
+/// Solid plane at 5 levels: every pixel is level 3 or 4, average density ~ INK_LIMIT/255.
 fn assert_solid(levels: &[u8], sum: &mut u64) {
     assert!(levels.iter().all(|&q| q == 3 || q == 4), "{levels:?}");
     *sum += levels.iter().map(|&q| q as u64).sum::<u64>();
@@ -189,14 +189,14 @@ fn reset_page_clears_diffusion_state() {
 }
 
 #[test]
-#[should_panic(expected = "độ dài dòng RGB sai")]
+#[should_panic(expected = "wrong RGB line length")]
 fn pipeline_rejects_wrong_rgb_line_length() {
     let mut p = SimplePipeline::new(10, InputFormat::Rgb8, 5, INK);
     p.process_line(&[0u8; 10]);
 }
 
 #[test]
-#[should_panic(expected = "độ dài dòng Gray sai")]
+#[should_panic(expected = "wrong Gray line length")]
 fn pipeline_rejects_wrong_gray_line_length() {
     let mut p = SimplePipeline::new(10, InputFormat::Gray8, 5, INK);
     p.process_line(&[0u8; 30]);
@@ -212,7 +212,7 @@ fn ink_curve_follows_config() {
     assert_eq!(lighter.apply(255), 100);
     assert_eq!(lighter.apply(0), 0);
     assert_eq!(curve().apply(255), 242);
-    // gcr = 0: không thay xám chung bằng K
+    // gcr = 0: the common grey is not replaced by K
     let no_gcr = InkCurve::new(InkConfig { gcr: 0.0, ..INK });
     let [c, m, y, k] = no_gcr.rgb_to_cmyk(0, 0, 0);
     assert_eq!((c, m, y, k), (242, 242, 242, 0));

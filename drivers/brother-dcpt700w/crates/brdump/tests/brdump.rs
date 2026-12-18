@@ -20,7 +20,7 @@ fn summarize_dot_page() {
     let s = brdump::summarize(&job);
     assert!(s.contains("pages: 1"), "{s}");
     assert!(s.contains("page 1: A4 Mono"), "{s}");
-    assert!(s.contains("plane K: 1 hàng có mực"), "{s}");
+    assert!(s.contains("plane K: 1 rows with ink"), "{s}");
     assert!(s.contains("pass f=618 D=- G=1"), "{s}");
 }
 

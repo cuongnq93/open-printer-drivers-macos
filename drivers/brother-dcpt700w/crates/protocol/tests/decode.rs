@@ -5,7 +5,7 @@ fn f(units: u16) -> [u8; 3] {
     [b'F', units as u8, (units >> 8) as u8]
 }
 
-/// `white-A4-Color.prn` theo docs/protocol.md §9.3 (4829 byte).
+/// `white-A4-Color.prn` per docs/protocol.md §9.3 (4829 bytes).
 fn white_a4_color() -> Vec<u8> {
     let mut v = vec![0u8; PAD_LEN];
     v.extend(JOB_START);
@@ -22,7 +22,7 @@ fn white_a4_color() -> Vec<u8> {
     v
 }
 
-/// `dot-A4-Mono.prn` theo docs/protocol.md §5, §6.5, §8, §11 (5033 byte).
+/// `dot-A4-Mono.prn` per docs/protocol.md §5, §6.5, §8, §11 (5033 bytes).
 fn dot_a4_mono() -> Vec<u8> {
     let mut v = vec![0u8; PAD_LEN];
     v.extend(JOB_START);
@@ -79,7 +79,7 @@ fn decodes_dot_a4_mono() {
             data_rows: 1
         }]
     );
-    let row = p.planes[3][100].as_ref().expect("hàng y=200 có mực");
+    let row = p.planes[3][100].as_ref().expect("row y=200 has ink");
     assert_eq!(row.len(), 2404);
     assert_eq!(row[50], 0x30);
     assert_eq!(row.iter().filter(|&&b| b != 0).count(), 1);
@@ -103,7 +103,7 @@ fn decodes_two_pages() {
 
 #[test]
 fn records_d_offsets_in_color_pass() {
-    // Pass slot A đầu tiên (f = 404) chỉ có một hàng K: r = 108 (y = 200), q = 3.
+    // The first slot A pass (f = 404) has only one K row: r = 108 (y = 200), q = 3.
     let mut v = vec![0u8; PAD_LEN];
     v.extend(JOB_START);
     v.extend(PAGE_START);
@@ -153,7 +153,7 @@ fn rejects_bad_input() {
     ));
 
     let mut data = white_a4_color();
-    data[PAD_LEN + 7 + 5] = 0x00; // hỏng byte đầu PAGE_HDR
+    data[PAD_LEN + 7 + 5] = 0x00; // corrupt the first byte of PAGE_HDR
     assert!(matches!(
         decode(&data),
         Err(DecodeError::UnknownHeader { .. })
@@ -167,6 +167,6 @@ fn rejects_bad_input() {
         .windows(3)
         .position(|w| w == [b'G', 0x4F, 0x00])
         .unwrap();
-    data[g + 1] = 0x4E; // len 78 thay vì 79 → giải nén thiếu 0x1C (28 byte)
+    data[g + 1] = 0x4E; // len 78 instead of 79 -> decompression is short by 0x1C (28 bytes)
     assert!(decode(&data).is_err());
 }

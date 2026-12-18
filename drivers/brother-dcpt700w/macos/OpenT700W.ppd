@@ -1,7 +1,7 @@
 *PPD-Adobe: "4.3"
-*% OpenT700W: driver Rust native cho Brother DCP-T700W trên macOS.
-*% Dựa trên brother_dcpt700w_printer_en.ppd (GPL-2.0-or-later) của Brother Industries, Ltd.
-*% Giấy phép: GPL-2.0-or-later.
+*% OpenT700W: native Rust driver for the Brother DCP-T700W on macOS.
+*% Based on brother_dcpt700w_printer_en.ppd (GPL-2.0-or-later) by Brother Industries, Ltd.
+*% License: GPL-2.0-or-later.
 *FormatVersion: "4.3"
 *FileVersion: "0.1.0"
 *LanguageVersion: English

@@ -7,7 +7,7 @@ const A4: [u32; 2] = [595, 842];
 const LETTER: [u32; 2] = [612, 792];
 const RES: [u32; 2] = [600, 300];
 
-/// Một trang raster v3 little-endian đầy đủ (gốc ở góc trên trái).
+/// A complete little-endian v3 raster page (origin at the top-left corner).
 fn page(
     size: [u32; 2],
     res: [u32; 2],
@@ -20,7 +20,7 @@ fn page(
     page_raw(size, res, color, [width, height], [0; 4], pixel)
 }
 
-/// Trang raster với kích thước điểm ảnh và `imaging_bbox` tuỳ ý.
+/// A raster page with arbitrary pixel dimensions and `imaging_bbox`.
 fn page_raw(
     size: [u32; 2],
     res: [u32; 2],
@@ -111,7 +111,7 @@ fn white_letter_mono_has_reference_size() {
 
 #[test]
 fn black_rect_lands_in_cropped_coordinates() {
-    // Toạ độ raster = toạ độ vùng in + lề (75 px, 37 hàng).
+    // Raster coordinates = printable-area coordinates + margin (75 px, 37 rows).
     let data = stream(&[page(A4, RES, false, None, |x, y| {
         if (675..1275).contains(&x) && (637..937).contains(&y) {
             [0; 3]
@@ -139,7 +139,7 @@ fn black_rect_lands_in_cropped_coordinates() {
 
 #[test]
 fn imageable_area_raster_is_not_cropped() {
-    // macOS chỉ gửi vùng in: gốc raster đã là (9 pt, 9 pt), không cắt thêm.
+    // macOS sends only the printable area: the raster origin is already (9 pt, 9 pt), so no further cropping.
     let data = stream(&[page_raw(
         A4,
         RES,
@@ -228,7 +228,7 @@ fn cancel_before_start_outputs_nothing() {
     assert!(out.is_empty());
 }
 
-/// Một trang đầy đủ rồi trang hai bị cắt cụt giữa dữ liệu.
+/// A complete page followed by a second page truncated mid-data.
 fn truncated_second_page() -> Vec<u8> {
     let ok = page(A4, RES, false, Some(40), |_, _| WHITE);
     let bad = page(A4, RES, false, None, |_, _| WHITE);

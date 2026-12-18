@@ -26,7 +26,7 @@ impl<R: Read> RasterReader<R> {
         let (endian, version) =
             match &sync[..n] {
                 b"RaSt" | b"tSaR" => return Err(RasterError::Unsupported(
-                    "CUPS Raster v1 (RaSt) không được hỗ trợ; chỉ hỗ trợ v2 (RaS2) và v3 (RaS3)"
+                    "CUPS Raster v1 (RaSt) is not supported; only v2 (RaS2) and v3 (RaS3) are supported"
                         .into(),
                 )),
                 b"RaS2" => (Endian::Big, Version::V2),
@@ -98,7 +98,7 @@ impl<R: Read> RasterReader<R> {
     }
 
     fn decode_v2_line(&mut self) -> Result<(), RasterError> {
-        let h = self.header.as_ref().expect("đã có header");
+        let h = self.header.as_ref().expect("header already read");
         let bpp = h.bytes_per_pixel();
         let blank = h.blank_byte();
         let n = self.line.len();
@@ -112,7 +112,7 @@ impl<R: Read> RasterReader<R> {
                 let len = (c as usize + 1) * bpp;
                 if pos + len > n {
                     return Err(RasterError::Corrupt(format!(
-                        "run dài {len} byte vượt quá dòng tại {pos}"
+                        "run of {len} bytes overruns the line at {pos}"
                     )));
                 }
                 self.inner.read_exact(&mut self.run_pixel)?;
@@ -124,7 +124,7 @@ impl<R: Read> RasterReader<R> {
                 let len = (257 - c as usize) * bpp;
                 if pos + len > n {
                     return Err(RasterError::Corrupt(format!(
-                        "literal dài {len} byte vượt quá dòng tại {pos}"
+                        "literal of {len} bytes overruns the line at {pos}"
                     )));
                 }
                 self.inner.read_exact(&mut self.line[pos..pos + len])?;
@@ -135,7 +135,7 @@ impl<R: Read> RasterReader<R> {
     }
 }
 
-/// Đọc tới khi đầy `buf` hoặc hết luồng. Trả về số byte đã đọc.
+/// Reads until `buf` is full or the stream ends. Returns the number of bytes read.
 fn read_full<R: Read>(r: &mut R, buf: &mut [u8]) -> Result<usize, RasterError> {
     let mut n = 0;
     while n < buf.len() {
