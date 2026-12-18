@@ -1,4 +1,4 @@
-//! Đọc luồng CUPS Raster (v1, v2 nén, v3), không dùng libcups.
+//! Đọc luồng CUPS Raster (v2 nén, v3), không dùng libcups. v1 không được hỗ trợ.
 #![forbid(unsafe_code)]
 
 mod error;
