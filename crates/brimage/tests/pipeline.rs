@@ -109,3 +109,21 @@ fn pipeline_rejects_wrong_line_length() {
     let mut p = SimplePipeline::new(10, InputFormat::Rgb8, 2);
     p.process_line(&[0u8; 10]);
 }
+
+#[test]
+fn diffuser_non_divisor_levels_saturate_without_error_buildup() {
+    // levels = 8 → max_q = 7 does not divide 4080
+    let w = 300;
+    let mut d = Diffuser::new(w, 8);
+    let full = vec![255u8; w];
+    for _ in 0..100 {
+        d.process(&full);
+        assert!(d.output().iter().all(|&q| q == 7));
+    }
+    // After a saturated area, white must stay white (no bled error).
+    let white = vec![0u8; w];
+    for _ in 0..3 {
+        d.process(&white);
+        assert!(d.output().iter().all(|&q| q == 0));
+    }
+}

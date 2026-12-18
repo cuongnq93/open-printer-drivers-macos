@@ -1,5 +1,8 @@
 //! Floyd–Steinberg error diffusion cho một plane, nhiều mức.
 
+/// Mực đầy đủ (255) trong đơn vị 1/16 mức mực.
+const FULL: i32 = 255 * 16;
+
 pub struct Diffuser {
     levels: u8,
     /// Sai số tích luỹ, đơn vị 1/16 mức mực; có một ô đệm ở mỗi bên.
@@ -18,11 +21,10 @@ impl Diffuser {
     pub fn process(&mut self, ink: &[u8]) {
         assert_eq!(ink.len(), self.out.len());
         let max_q = (self.levels - 1) as i32;
-        let step = 255 * 16 / max_q;
         for (x, &v) in ink.iter().enumerate() {
             let val = v as i32 * 16 + self.cur[x + 1];
-            let q = ((val + step / 2).div_euclid(step)).clamp(0, max_q);
-            let e = val - q * step;
+            let q = (val * max_q + FULL / 2).div_euclid(FULL).clamp(0, max_q);
+            let e = val - q * FULL / max_q;
             self.out[x] = q as u8;
             self.cur[x + 2] += e * 7 / 16;
             self.next[x] += e * 3 / 16;
