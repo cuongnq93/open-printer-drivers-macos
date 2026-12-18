@@ -1,4 +1,5 @@
 //! CUPS filter: CUPS Raster 600x300 -> Brother DCP-T700W command stream.
+//! Protocol notes: drivers/brother-dcpt700w/docs/protocol.md.
 #![forbid(unsafe_code)]
 
 pub mod setup;
@@ -14,7 +15,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// Number of drop levels of the printer (docs/protocol.md §7).
 pub const LEVELS: u8 = 5;
 
-/// Ink parameters of the DCP-T700W (values tuned by test prints, spec §12.5).
+/// Ink parameters of the DCP-T700W (values tuned by test prints).
+///
+/// `limit` 242 keeps solid areas mixing drop levels 3 and 4 like the original filter (about 80% level 4),
+/// which avoids excess ink on plain paper.
 pub const INK: halftone::color::InkConfig = halftone::color::InkConfig {
     gamma: 1.4,
     limit: 242,
@@ -67,7 +71,7 @@ pub enum Outcome {
 }
 
 /// Reads raster from `input` and writes the command stream to `output`. When `cancel` is set: drops the page being built and
-/// ends the job properly (spec §12.6). Messages for CUPS are written to `log` (`INFO:` lines).
+/// ends the job properly. Messages for CUPS are written to `log` (`INFO:` lines).
 pub fn run<R: Read, W: Write>(
     input: R,
     output: W,

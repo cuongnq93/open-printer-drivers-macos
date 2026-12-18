@@ -8,7 +8,7 @@ Vendors often ship Linux drivers only as closed i386 binaries, which can't run o
 
 | Printer | Connection | Paper | Modes | Status | Details |
 |---|---|---|---|---|---|
-| Brother DCP-T700W | Network (`socket://<ip>:9100`) | A4, Letter, plain paper | Color, grayscale | All automated tests pass. Not yet tested on real hardware. | [drivers/brother-dcpt700w](drivers/brother-dcpt700w/README.md) |
+| Brother DCP-T700W | Network (`socket://<ip>:9100`) | A4, Letter, plain paper | Color, grayscale | All automated tests pass. Prints for real; color accuracy not yet verified on a printer with clean print heads. | [drivers/brother-dcpt700w](drivers/brother-dcpt700w/README.md) |
 
 ## How it works (DCP-T700W)
 

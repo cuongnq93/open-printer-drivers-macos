@@ -217,3 +217,9 @@ fn ink_curve_follows_config() {
     let [c, m, y, k] = no_gcr.rgb_to_cmyk(0, 0, 0);
     assert_eq!((c, m, y, k), (242, 242, 242, 0));
 }
+
+#[test]
+#[should_panic(expected = "gcr must be in 0..=1")]
+fn ink_curve_rejects_out_of_range_gcr() {
+    InkCurve::new(InkConfig { gcr: 1.5, ..INK });
+}

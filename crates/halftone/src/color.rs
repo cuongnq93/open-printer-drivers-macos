@@ -19,7 +19,9 @@ pub struct InkCurve {
 }
 
 impl InkCurve {
+    /// Builds the lookup table from `cfg`; panics if `cfg.gcr` is outside 0..=1.
     pub fn new(cfg: InkConfig) -> Self {
+        assert!((0.0..=1.0).contains(&cfg.gcr), "gcr must be in 0..=1");
         let table = std::array::from_fn(|i| {
             let x = i as f32 / 255.0;
             (cfg.limit as f32 * x.powf(cfg.gamma)).round() as u8
@@ -35,6 +37,7 @@ impl InkCurve {
         self.table[ink as usize]
     }
 
+    /// Converts RGB to CMYK ink amounts, replacing a `gcr` fraction of the common C/M/Y grey with K.
     pub fn rgb_to_cmyk(&self, r: u8, g: u8, b: u8) -> [u8; 4] {
         let (c, m, y) = (255 - r, 255 - g, 255 - b);
         let k = (c.min(m).min(y) as f32 * self.gcr).round() as u8;

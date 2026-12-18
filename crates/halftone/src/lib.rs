@@ -5,4 +5,5 @@ pub mod color;
 pub mod dither;
 mod pipeline;
 
+pub use color::InkConfig;
 pub use pipeline::{ColorPipeline, InputFormat, PlaneLine, SimplePipeline};

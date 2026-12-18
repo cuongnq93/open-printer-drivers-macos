@@ -131,7 +131,7 @@ impl PageHeader {
         (self.bits_per_pixel / 8) as usize
     }
 
-    /// Byte used to fill "the rest of the line" in v2 compression: white is 0xFF for additive colour spaces.
+    /// Byte used to fill "the rest of the line" in v2 compression: white is 0xFF for additive color spaces.
     pub(crate) fn blank_byte(&self) -> u8 {
         match self.color_space {
             0 | 1 | 17 | 18 | 19 | 20 => 0xFF,
