@@ -87,6 +87,8 @@ Phần thuộc riêng job chỉ có `PAD` + `1B 7C 01 00 0E 1B 40` (mục 2). M�
 | 1239 | `58 00 00` | `X` u16le | — | toạ độ X gốc = 0? |
 | 123C | `49 41` | `I` u8 | mode: `41`/`40`, giống 120F | |
 
+Lưu ý: hai byte `44 00` ở offset 0x1213 thuộc hằng `PAGE_HDR`, KHÔNG phải cờ `D` của từng pass (mục 6.4). Bộ giải mã nào quét tìm lệnh `D` phải bắt đầu sau `PAGE_HDR`.
+
 Bốn biến thể đầy đủ (byte từ offset 120C tới 123D) mà encoder phải phát nguyên văn:
 
 ```
@@ -420,7 +422,7 @@ Các câu hỏi dưới đây không chặn v1 (A4/Letter, giấy thường, 600
 
 ## Phụ lục A. Ảnh thử bổ sung (probe)
 
-Mọi ảnh là PPM P6 600 dpi, nền trắng, A4 4808×6868, tạo bằng script Python. Mỗi ảnh được chạy qua `t700w-golden` ở cả Color và Mono. Hình chữ nhật ghi theo dạng `(x0, y0, x1, y1)`, x1 và y1 không thuộc hình.
+Mọi ảnh là PPM P6 600 dpi, nền trắng, A4 4808×6868, tạo bằng các script `golden/probe/mkprobe*.py`. Mỗi ảnh được chạy qua `t700w-golden` ở cả Color và Mono. Hình chữ nhật ghi theo dạng `(x0, y0, x1, y1)`, x1 và y1 không thuộc hình.
 
 | Tên | Nội dung | Dùng cho |
 |---|---|---|
@@ -434,7 +436,7 @@ Mọi ảnh là PPM P6 600 dpi, nền trắng, A4 4808×6868, tạo bằng scrip
 
 ## Phụ lục B. Kiểm chứng
 
-Các script nằm ngoài cây mã nguồn, trong thư mục làm việc của task (`.superpowers/sdd/2026-12-18-t700w-phase0-foundation/probe/`).
+Các script nằm trong `golden/probe/` (xem `golden/probe/README.md`). Chúng là công cụ phân tích, không phải mã sản phẩm.
 
 - `verify_all.py` tách mỗi file theo ngữ pháp mục 1. Nó báo lỗi ở byte đầu tiên không khớp ngữ pháp, ở hàng giải nén sai độ dài và ở hàng nào được in hai lần. Sau đó nó dựng lại file từ ảnh plane đã giải mã, theo mục 3, 5, 6.5, 8, 9.3, 9.4, 11, rồi so từng byte.
   - Kết quả: 82/82 file (48 golden, 34 probe) tách được hết, không còn byte thừa.
