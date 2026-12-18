@@ -4,7 +4,6 @@ use std::io::Read;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Version {
-    V1,
     V2,
     V3,
 }
@@ -24,8 +23,11 @@ impl<R: Read> RasterReader<R> {
         let mut sync = [0u8; 4];
         let n = read_full(&mut inner, &mut sync)?;
         let (endian, version) = match &sync[..n] {
-            b"RaSt" => (Endian::Big, Version::V1),
-            b"tSaR" => (Endian::Little, Version::V1),
+            b"RaSt" | b"tSaR" => {
+                return Err(RasterError::Unsupported(
+                    "CUPS Raster v1 (RaSt) không được hỗ trợ; chỉ hỗ trợ v2 (RaS2) và v3 (RaS3)".into(),
+                ))
+            }
             b"RaS2" => (Endian::Big, Version::V2),
             b"2SaR" => (Endian::Little, Version::V2),
             b"RaS3" => (Endian::Big, Version::V3),
@@ -64,7 +66,7 @@ impl<R: Read> RasterReader<R> {
             return Ok(None);
         }
         match self.version {
-            Version::V1 | Version::V3 => self.inner.read_exact(&mut self.line)?,
+            Version::V3 => self.inner.read_exact(&mut self.line)?,
             Version::V2 => {
                 if self.repeat_left > 0 {
                     self.repeat_left -= 1;

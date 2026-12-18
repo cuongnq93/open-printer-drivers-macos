@@ -143,6 +143,16 @@ fn rejects_inconsistent_bytes_per_line() {
 }
 
 #[test]
+fn rejects_v1() {
+    for sync in [b"tSaR", b"RaSt"] {
+        let h = header(4, 1, 8, CSPACE_W);
+        let data = stream(sync, Endian::Little, &[(h, vec![0; 4])]);
+        let err = RasterReader::new(Cursor::new(data)).err().unwrap();
+        assert!(matches!(err, RasterError::Unsupported(_)));
+    }
+}
+
+#[test]
 fn v2_run_overflowing_line_is_corrupt() {
     let h = header(2, 1, 8, CSPACE_W);
     let data = vec![0, 5, 0]; // 6 pixel lặp trong dòng chỉ rộng 2
