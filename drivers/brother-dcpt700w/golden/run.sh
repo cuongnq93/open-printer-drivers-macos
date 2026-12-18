@@ -1,5 +1,5 @@
 #!/bin/sh
-# Chạy trên host macOS: sinh ảnh thử, build image, chạy filter gốc.
+# Runs on the macOS host: generates test images, builds the image, runs the original filter.
 set -eu
 DRIVER=$(cd "$(dirname "$0")/.." && pwd)
 ROOT=$(cd "$DRIVER/../.." && pwd)

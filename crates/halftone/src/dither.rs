@@ -1,11 +1,11 @@
-//! Floyd–Steinberg error diffusion cho một plane, nhiều mức.
+//! Floyd-Steinberg error diffusion for one plane, multi-level.
 
-/// Mực đầy đủ (255) trong đơn vị 1/16 mức mực.
+/// Full ink (255) in units of 1/16 ink level.
 const FULL: i32 = 255 * 16;
 
 pub struct Diffuser {
     levels: u8,
-    /// Sai số tích luỹ, đơn vị 1/16 mức mực; có một ô đệm ở mỗi bên.
+    /// Accumulated error in units of 1/16 ink level; one padding cell on each side.
     cur: Vec<i32>,
     next: Vec<i32>,
     out: Vec<u8>,
@@ -13,7 +13,7 @@ pub struct Diffuser {
 
 impl Diffuser {
     pub fn new(width: usize, levels: u8) -> Self {
-        assert!(levels >= 2, "levels phải >= 2");
+        assert!(levels >= 2, "levels must be >= 2");
         Self {
             levels,
             cur: vec![0; width + 2],
@@ -22,7 +22,7 @@ impl Diffuser {
         }
     }
 
-    /// `ink`: lượng mực 0..=255 của mỗi pixel trong dòng.
+    /// `ink`: ink amount 0..=255 of each pixel in the line.
     pub fn process(&mut self, ink: &[u8]) {
         assert_eq!(ink.len(), self.out.len());
         let max_q = (self.levels - 1) as i32;

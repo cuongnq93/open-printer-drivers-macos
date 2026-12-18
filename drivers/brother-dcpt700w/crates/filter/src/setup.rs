@@ -1,11 +1,11 @@
-//! Từ header raster suy ra khổ giấy, chế độ màu và cách cắt theo vùng in (spec §12.1–12.3).
+//! Derives the paper size, colour mode and printable-area cropping from the raster header (spec §12.1-12.3).
 use cups_raster::{PageHeader, CSPACE_RGB, CSPACE_SRGB, CSPACE_SW, CSPACE_W};
 use dcpt700w_protocol::{Mode, Paper};
 use halftone::InputFormat;
 
-/// Lề trái: 9 pt ở 600 dpi.
+/// Left margin: 9 pt at 600 dpi.
 pub const LEFT_MARGIN_PX: usize = 75;
-/// Lề trên: ⌊9 pt × 300 / 72⌋ hàng 300 dpi.
+/// Top margin: floor(9 pt * 300 / 72) rows at 300 dpi.
 pub const TOP_MARGIN_ROWS: usize = 37;
 pub const HW_RESOLUTION: [u32; 2] = [600, 300];
 
@@ -15,9 +15,9 @@ pub struct PageSetup {
     pub mode: Mode,
     pub format: InputFormat,
     pub bytes_per_pixel: usize,
-    /// Số px cột đầu mỗi dòng raster phải bỏ (lề trái trừ gốc raster).
+    /// Number of leading pixel columns to drop from each raster line (left margin minus the raster origin).
     pub left_crop_px: usize,
-    /// Số dòng đầu raster phải bỏ (lề trên trừ gốc raster).
+    /// Number of leading raster lines to drop (top margin minus the raster origin).
     pub top_skip_rows: usize,
 }
 
@@ -25,19 +25,19 @@ impl PageSetup {
     pub fn from_header(h: &PageHeader) -> Result<Self, String> {
         if h.hw_resolution != HW_RESOLUTION {
             return Err(format!(
-                "độ phân giải {}x{} dpi không được hỗ trợ (cần 600x300)",
+                "resolution {}x{} dpi is not supported (need 600x300)",
                 h.hw_resolution[0], h.hw_resolution[1]
             ));
         }
         if h.bits_per_color != 8 {
             return Err(format!(
-                "cupsBitsPerColor={} không được hỗ trợ (cần 8)",
+                "cupsBitsPerColor={} is not supported (need 8)",
                 h.bits_per_color
             ));
         }
         if h.color_order != 0 {
             return Err(format!(
-                "cupsColorOrder={} không được hỗ trợ (cần 0, chunky)",
+                "cupsColorOrder={} is not supported (need 0, chunky)",
                 h.color_order
             ));
         }
@@ -49,7 +49,7 @@ impl PageSetup {
             Paper::Letter
         } else {
             return Err(format!(
-                "khổ giấy {pw}x{ph} pt không được hỗ trợ (chỉ A4, Letter)"
+                "paper size {pw}x{ph} pt is not supported (only A4, Letter)"
             ));
         };
         let (mode, format, bytes_per_pixel) = match (h.color_space, h.bits_per_pixel) {
@@ -57,12 +57,12 @@ impl PageSetup {
             (CSPACE_W | CSPACE_SW, 8) => (Mode::Mono, InputFormat::Gray8, 1),
             (cs, bpp) => {
                 return Err(format!(
-                    "không gian màu {cs} với {bpp} bit/pixel không được hỗ trợ"
+                    "colour space {cs} with {bpp} bits/pixel is not supported"
                 ))
             }
         };
-        // Gốc raster: góc trang nếu bbox rỗng, ngược lại góc trên trái của vùng in
-        // (bbox CUPS là [trái, dưới, phải, trên], đơn vị pt, gốc ở góc dưới trái).
+        // Raster origin: the page corner if the bbox is empty, otherwise the top-left corner of the printable area
+        // (the CUPS bbox is [left, bottom, right, top], in pt, origin at the bottom-left corner).
         let (origin_x, origin_y) = if h.imaging_bbox == [0; 4] {
             (0, 0)
         } else {
@@ -81,8 +81,8 @@ impl PageSetup {
         })
     }
 
-    /// Cắt một dòng raster (trang đầy đủ) theo vùng in; phần thiếu độn trắng (255).
-    /// `out` dài `paper.width() × bytes_per_pixel`.
+    /// Crops one raster line (full page) to the printable area; missing parts are padded with white (255).
+    /// `out` is `paper.width() * bytes_per_pixel` long.
     pub fn crop_into(&self, line: &[u8], out: &mut [u8]) {
         let start = self.left_crop_px * self.bytes_per_pixel;
         let avail = line.len().saturating_sub(start).min(out.len());

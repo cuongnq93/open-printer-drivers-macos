@@ -33,7 +33,7 @@ fn blank(paper: Paper, mode: Mode) -> PageBuffer {
 
 #[test]
 fn white_pages_have_reference_sizes() {
-    // kích thước của golden/out/white-*.prn
+    // size of drivers/brother-dcpt700w/golden/out/white-*.prn
     assert_eq!(job(&[blank(Paper::A4, Mode::Color)]).len(), 4829);
     assert_eq!(job(&[blank(Paper::Letter, Mode::Color)]).len(), 4820);
     assert_eq!(job(&[blank(Paper::A4, Mode::Mono)]).len(), 4700);
@@ -91,7 +91,7 @@ fn dot_a4_mono_matches_protocol_example() {
 
 #[test]
 fn dot_a4_color_single_pass() {
-    // golden/out/dot-A4-Color.prn dài 5897 byte, một pass slot A tại f = 404.
+    // drivers/brother-dcpt700w/golden/out/dot-A4-Color.prn is 5897 bytes long, one slot A pass at f = 404.
     let bytes = job(&[dot(Paper::A4, Mode::Color)]);
     assert_eq!(bytes.len(), 5897);
     let decoded = decode(&bytes).unwrap();
@@ -149,7 +149,7 @@ fn assert_round_trip(paper: Paper, mode: Mode, seed: u64) {
             } else {
                 None
             };
-            assert_eq!(dp.planes[q][j], expected, "hàng {j} plane {q}");
+            assert_eq!(dp.planes[q][j], expected, "row {j} plane {q}");
         }
     }
 }

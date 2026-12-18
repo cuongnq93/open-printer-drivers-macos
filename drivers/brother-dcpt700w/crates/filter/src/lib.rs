@@ -1,4 +1,4 @@
-//! CUPS filter: CUPS Raster 600x300 → luồng lệnh Brother DCP-T700W.
+//! CUPS filter: CUPS Raster 600x300 -> Brother DCP-T700W command stream.
 #![forbid(unsafe_code)]
 
 pub mod setup;
@@ -11,10 +11,10 @@ use std::fmt;
 use std::io::{self, BufReader, Read, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// Số mức giọt của máy in (docs/protocol.md §7).
+/// Number of drop levels of the printer (docs/protocol.md §7).
 pub const LEVELS: u8 = 5;
 
-/// Thông số mực của DCP-T700W (giá trị tinh chỉnh bằng in thử, spec §12.5).
+/// Ink parameters of the DCP-T700W (values tuned by test prints, spec §12.5).
 pub const INK: halftone::color::InkConfig = halftone::color::InkConfig {
     gamma: 1.4,
     limit: 242,
@@ -34,8 +34,8 @@ impl fmt::Display for FilterError {
         match self {
             FilterError::Raster(e) => write!(f, "raster: {e}"),
             FilterError::Setup(m) => write!(f, "{m}"),
-            FilterError::Encode(e) => write!(f, "mã hoá: {e}"),
-            FilterError::Io(e) => write!(f, "ghi dữ liệu: {e}"),
+            FilterError::Encode(e) => write!(f, "encode: {e}"),
+            FilterError::Io(e) => write!(f, "write: {e}"),
         }
     }
 }
@@ -66,8 +66,8 @@ pub enum Outcome {
     Cancelled { pages: usize },
 }
 
-/// Đọc raster từ `input`, ghi luồng lệnh vào `output`. Khi `cancel` bật: bỏ trang đang dựng,
-/// kết thúc job đúng cách (spec §12.6). Thông báo cho CUPS ghi vào `log` (dòng `INFO:`).
+/// Reads raster from `input` and writes the command stream to `output`. When `cancel` is set: drops the page being built and
+/// ends the job properly (spec §12.6). Messages for CUPS are written to `log` (`INFO:` lines).
 pub fn run<R: Read, W: Write>(
     input: R,
     output: W,
@@ -87,11 +87,11 @@ pub fn run<R: Read, W: Write>(
             })
         }
         Err(e) => {
-            // Job đã bắt đầu thì vẫn phải kết thúc đúng cách (best-effort).
+            // A job that has started must still be ended properly (best-effort).
             if job.has_started() {
                 let _ = job.finish();
             }
-            // Lỗi sau SIGTERM (upstream chết, pipe vỡ) chỉ là hệ quả của việc hủy.
+            // Errors after SIGTERM (upstream died, broken pipe) are only a consequence of the cancellation.
             if cancel.load(Ordering::Relaxed) {
                 Ok(Outcome::Cancelled { pages })
             } else {
@@ -101,7 +101,7 @@ pub fn run<R: Read, W: Write>(
     }
 }
 
-/// Trả về `true` nếu bị hủy giữa chừng.
+/// Returns `true` if cancelled midway.
 fn process_pages<R: Read, W: Write>(
     reader: &mut RasterReader<BufReader<R>>,
     job: &mut JobWriter<W>,
@@ -119,7 +119,7 @@ fn process_pages<R: Read, W: Write>(
         let setup = PageSetup::from_header(&header).map_err(FilterError::Setup)?;
         let _ = writeln!(
             log,
-            "INFO: Trang {}: {:?}, {:?}, raster {}x{}, bỏ {} cột, {} hàng đầu",
+            "INFO: Page {}: {:?}, {:?}, raster {}x{}, skipping {} columns, {} leading rows",
             *pages + 1,
             setup.paper,
             setup.mode,

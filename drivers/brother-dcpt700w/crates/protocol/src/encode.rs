@@ -1,4 +1,4 @@
-//! Mã hoá một trang thành luồng lệnh (docs/protocol.md §1, §5, §6, §9, §11).
+//! Encodes a page into a command stream (docs/protocol.md §1, §5, §6, §9, §11).
 use crate::compress::{compress_row, pack_row};
 use crate::consts::{JOB_END, JOB_START, MAX_LEVEL, PAD_LEN, PAGE_END, PAGE_START, PASS_INIT};
 use crate::feed::write_feed;
@@ -6,13 +6,13 @@ use crate::paper::{page_header, Mode, Paper};
 use crate::EncodeError;
 use std::io::{self, Write};
 
-/// Một trang đã halftone, giữ dưới dạng hàng đã nén (spec §12.4).
+/// A halftoned page, kept as compressed rows (spec §12.4).
 pub struct PageBuffer {
     paper: Paper,
     mode: Mode,
-    /// `planes[q][j]`: payload đã nén của hàng in `j`, plane `q` (C, M, Y, K); `None` = hàng trống.
+    /// `planes[q][j]`: compressed payload of print row `j`, plane `q` (C, M, Y, K); `None` = empty row.
     planes: [Vec<Option<Vec<u8>>>; 4],
-    /// Histogram mức 0..=4 của plane K cho từng hàng (bộ đếm `g` ở Mono).
+    /// Level 0..=4 histogram of the K plane for each row (the `g` counter in Mono).
     k_hist: Vec<[u32; 5]>,
     pushed: usize,
     packed: Vec<u8>,
@@ -43,8 +43,8 @@ impl PageBuffer {
         self.pushed
     }
 
-    /// Thêm hàng in tiếp theo. `planes` theo thứ tự C, M, Y, K; mỗi plane `W` phần tử 0..=4.
-    /// Ở Mono chỉ dùng K; C, M, Y bị bỏ qua.
+    /// Adds the next print row. `planes` is in the order C, M, Y, K; each plane has `W` elements 0..=4.
+    /// In Mono only K is used; C, M, Y are ignored.
     pub fn push_row(&mut self, planes: [&[u8]; 4]) -> Result<(), EncodeError> {
         let max = self.paper.rows();
         if self.pushed >= max {
@@ -93,7 +93,7 @@ impl PageBuffer {
     }
 }
 
-/// Ghi job: phần đệm và `JOB_START` trước trang đầu, `JOB_END` khi kết thúc.
+/// Writes a job: padding and `JOB_START` before the first page, `JOB_END` at the end.
 pub struct JobWriter<W: Write> {
     out: W,
     started: bool,
@@ -122,7 +122,7 @@ impl<W: Write> JobWriter<W> {
         self.out.write_all(&buf)
     }
 
-    /// Phát `JOB_END` nếu đã có trang, flush và trả lại writer.
+    /// Emits `JOB_END` if any page was written, flushes and returns the writer.
     pub fn finish(mut self) -> io::Result<W> {
         if self.started {
             self.out.write_all(&JOB_END)?;
@@ -165,7 +165,7 @@ enum Slot {
     C,
 }
 
-/// Hàng `r` thuộc phần slot phụ trách (§6.5, §9.3).
+/// Row `r` belongs to the part the slot is responsible for (§6.5, §9.3).
 fn owns(slot: Slot, r: i64) -> bool {
     match slot {
         Slot::A => (6..=209).contains(&r),
@@ -174,7 +174,7 @@ fn owns(slot: Slot, r: i64) -> bool {
     }
 }
 
-/// Ô (r, q) được phép in ở slot này (§9.3).
+/// Cell (r, q) may be printed in this slot (§9.3).
 fn allowed(slot: Slot, q: usize, r: i64) -> bool {
     if q == 3 {
         return slot == Slot::A && (6..=209).contains(&r);
@@ -198,7 +198,7 @@ fn color_cell(p: &PageBuffer, slot: Slot, f: i64, last: i64, r: i64, q: usize) -
     p.planes[q][(y / 2) as usize].as_deref()
 }
 
-/// Lịch pass cố định của chế độ Color (§9.3), cờ `D` luôn 00 (spec §12.4).
+/// Fixed pass schedule of Color mode (§9.3); the `D` flag is always 00 (spec §12.4).
 fn encode_color_body(p: &PageBuffer, out: &mut Vec<u8>) {
     let w = p.paper.width() as u32;
     let last = p.paper.height_lines() as i64 - 2;
@@ -217,7 +217,7 @@ fn encode_color_body(p: &PageBuffer, out: &mut Vec<u8>) {
             let last_own = (0..210i64)
                 .rev()
                 .find(|&r| owns(slot, r) && f - 420 + 2 * r <= last)
-                .expect("pass có dữ liệu nên slot có hàng trong trang");
+                .expect("a pass with data implies the slot has a row in the page");
             let zero_count = w * (209 - last_own) as u32;
             out.extend_from_slice(&[b'D', 0x00]);
             out.extend_from_slice(&PASS_INIT);
@@ -235,7 +235,7 @@ fn encode_color_body(p: &PageBuffer, out: &mut Vec<u8>) {
     }
 }
 
-/// Lịch pass của chế độ Mono, phụ thuộc nội dung (§9.4, §11).
+/// Pass schedule of Mono mode, content-dependent (§9.4, §11).
 fn encode_mono_body(p: &PageBuffer, out: &mut Vec<u8>) {
     let w = p.paper.width() as u32;
     let h = p.paper.height_lines() as i64;

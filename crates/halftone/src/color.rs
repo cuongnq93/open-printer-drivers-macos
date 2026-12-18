@@ -1,17 +1,17 @@
-//! Chuyển màu RGB → CMYK và đường cong mực. Thông số riêng của từng máy in do driver truyền vào.
+//! RGB -> CMYK conversion and the ink curve. Printer-specific parameters are supplied by the driver.
 
-/// Thông số mực của một máy in.
+/// Ink parameters of one printer.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct InkConfig {
-    /// Số mũ của đường cong mực: lớn hơn 1 thì vùng trung tính nhạt hơn, bù loang giọt mực.
+    /// Exponent of the ink curve: above 1 makes neutral areas lighter, compensating for ink dot gain.
     pub gamma: f32,
-    /// Lượng mực tối đa của một plane (0..=255).
+    /// Maximum ink amount of one plane (0..=255).
     pub limit: u8,
-    /// Tỷ lệ phần xám chung của C/M/Y được thay bằng K (1.0 = thay hoàn toàn).
+    /// Fraction of the common C/M/Y grey replaced by K (1.0 = fully replaced).
     pub gcr: f32,
 }
 
-/// Đường cong mực dựng sẵn thành bảng tra 256 phần tử từ một `InkConfig`.
+/// Ink curve precomputed into a 256-entry lookup table from an `InkConfig`.
 #[derive(Debug, Clone)]
 pub struct InkCurve {
     table: [u8; 256],
@@ -30,7 +30,7 @@ impl InkCurve {
         }
     }
 
-    /// Lượng mực 0..=limit sau khi áp đường cong.
+    /// Ink amount 0..=limit after applying the curve.
     pub fn apply(&self, ink: u8) -> u8 {
         self.table[ink as usize]
     }

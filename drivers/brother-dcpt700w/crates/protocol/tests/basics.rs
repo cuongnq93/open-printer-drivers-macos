@@ -22,7 +22,7 @@ fn paper_geometry() {
 
 #[test]
 fn page_headers_match_protocol() {
-    // docs/protocol.md §3, nguyên văn
+    // docs/protocol.md §3, verbatim
     let a4_color: [u8; 50] = [
         0x52, 0x02, 0x01, 0x49, 0x41, 0x4D, 0x08, 0x44, 0x00, 0x4E, 0x04, 0x00, 0x4E, 0x05, 0x00,
         0x50, 0x80, 0x00, 0xD1, 0x54, 0x03, 0x73, 0x01, 0x53, 0x4A, 0x00, 0x49, 0x00, 0x49, 0x00,
@@ -72,15 +72,15 @@ fn compress_protocol_examples() {
     expected.extend([0x1F; 75]);
     expected.push(0x1C);
     assert_eq!(compressed(&row), expected);
-    // 31 byte 0 rồi một literal: 1F 20 xx (không phải 3F xx)
+    // 31 zero bytes then a literal: 1F 20 xx (not 3F xx)
     let mut row = vec![0u8; 31];
     row.push(0x10);
     assert_eq!(compressed(&row), vec![0x1F, 0x20, 0x10]);
-    // byte 0 cuối hàng là bội của 31: không phát thêm byte nào
+    // trailing zero bytes of a row are a multiple of 31: no extra byte is emitted
     let mut row = vec![0x05];
     row.extend([0u8; 62]);
     assert_eq!(compressed(&row), vec![0x20, 0x05, 0x1F, 0x1F]);
-    // literal tối đa 7 byte mỗi khối
+    // literal of at most 7 bytes per block
     assert_eq!(
         compressed(&[1u8; 10]),
         vec![0xE0, 1, 1, 1, 1, 1, 1, 1, 0x60, 1, 1, 1]
@@ -139,7 +139,7 @@ fn feed_protocol_examples() {
 }
 
 #[test]
-#[should_panic(expected = "kéo giấy 0 dòng")]
+#[should_panic(expected = "paper feed of 0 lines")]
 fn feed_zero_panics() {
     feed(0);
 }

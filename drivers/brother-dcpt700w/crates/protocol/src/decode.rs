@@ -1,4 +1,4 @@
-//! Giải mã luồng lệnh thành ảnh plane (docs/protocol.md §1, §6, §9). Dùng cho brdump và test.
+//! Decodes a command stream into plane images (docs/protocol.md §1, §6, §9). Used by brdump and tests.
 use crate::compress::decompress;
 use crate::consts::{JOB_END, JOB_START, PAD_LEN, PAGE_END, PAGE_START, PASS_INIT};
 use crate::paper::{identify_header, Mode, Paper};
@@ -6,11 +6,11 @@ use crate::DecodeError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PassInfo {
-    /// Vị trí giấy khi phát pass, dòng 600 dpi (`f`).
+    /// Paper position when the pass is emitted, in 600 dpi lines (`f`).
     pub f: u32,
-    /// Giá trị cờ `D` (chỉ ở Color).
+    /// Value of the `D` flag (Color only).
     pub d: Option<u8>,
-    /// Số lệnh `G` trong pass.
+    /// Number of `G` commands in the pass.
     pub data_rows: usize,
 }
 
@@ -18,12 +18,12 @@ pub struct PassInfo {
 pub struct DecodedPage {
     pub paper: Paper,
     pub mode: Mode,
-    /// `planes[q][j]`: hàng in `j` (y = 2j) của plane `q` (C, M, Y, K), đã giải nén (W/2 byte).
+    /// `planes[q][j]`: print row `j` (y = 2j) of plane `q` (C, M, Y, K), decompressed (W/2 bytes).
     pub planes: [Vec<Option<Vec<u8>>>; 4],
-    /// Giá trị các lệnh `F` theo thứ tự (đơn vị 1/40 dòng).
+    /// Values of the `F` commands in order (in units of 1/40 line).
     pub feeds: Vec<u32>,
     pub passes: Vec<PassInfo>,
-    /// Offset tuyệt đối của byte giá trị sau mỗi lệnh `D`.
+    /// Absolute offset of the value byte after each `D` command.
     pub d_offsets: Vec<usize>,
 }
 
@@ -82,7 +82,7 @@ pub fn decode(data: &[u8]) -> Result<DecodedJob, DecodeError> {
         return Err(DecodeError::Unexpected {
             offset: i,
             byte: pad[i],
-            expected: "phần đệm 00",
+            expected: "00 padding",
         });
     }
     c.expect(&JOB_START, "JOB_START")?;
@@ -138,7 +138,7 @@ fn decode_page(c: &mut Cursor<'_>) -> Result<DecodedPage, DecodeError> {
                 return Err(DecodeError::Unexpected {
                     offset,
                     byte,
-                    expected: "F, D/i hoặc 0C",
+                    expected: "F, D/i or 0C",
                 })
             }
         }
@@ -155,7 +155,7 @@ fn decode_pass(
     if !pos_units.is_multiple_of(40) {
         return Err(DecodeError::BadPosition {
             offset: pass_offset,
-            detail: "vị trí giấy không phải số dòng nguyên".into(),
+            detail: "paper position is not a whole number of lines".into(),
         });
     }
     let f = (pos_units / 40) as i64;
@@ -194,14 +194,14 @@ fn decode_pass(
                 if y < 0 || y > last || y % 2 != 0 {
                     return Err(DecodeError::BadPosition {
                         offset,
-                        detail: format!("hàng in y={y} nằm ngoài trang"),
+                        detail: format!("print row y={y} is outside the page"),
                     });
                 }
                 let slot = &mut page.planes[q][(y / 2) as usize];
                 if slot.is_some() {
                     return Err(DecodeError::BadPosition {
                         offset,
-                        detail: format!("hàng y={y} plane {q} được in hai lần"),
+                        detail: format!("row y={y} of plane {q} is printed twice"),
                     });
                 }
                 *slot = Some(row);
@@ -211,7 +211,7 @@ fn decode_pass(
                 return Err(DecodeError::Unexpected {
                     offset,
                     byte,
-                    expected: "Z hoặc G",
+                    expected: "Z or G",
                 })
             }
         }

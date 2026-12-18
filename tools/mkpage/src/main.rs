@@ -17,11 +17,11 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     }
     let Some(p) = Pattern::from_name(&args[0]) else {
-        eprintln!("mkpage: mẫu không hợp lệ: {}", args[0]);
+        eprintln!("mkpage: invalid pattern: {}", args[0]);
         return ExitCode::from(2);
     };
     let (Ok(w), Ok(h)) = (args[1].parse::<u32>(), args[2].parse::<u32>()) else {
-        eprintln!("mkpage: width/height phải là số nguyên dương");
+        eprintln!("mkpage: width/height must be positive integers");
         return ExitCode::from(2);
     };
     let result = if args[3] == "-" {

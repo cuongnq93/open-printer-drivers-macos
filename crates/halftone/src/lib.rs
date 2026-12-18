@@ -1,4 +1,4 @@
-//! Chuyển dòng RGB/Gray 8-bit thành các plane mực CMYK đã halftone.
+//! Converts 8-bit RGB/Gray lines into halftoned CMYK ink planes.
 #![forbid(unsafe_code)]
 
 pub mod color;
