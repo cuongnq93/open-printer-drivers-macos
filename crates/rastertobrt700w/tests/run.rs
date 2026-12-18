@@ -1,0 +1,181 @@
+use brcmd::{decode, unpack_row, DecodedPage, Mode, Paper};
+use cups_raster::{Endian, PageHeader, CSPACE_RGB, CSPACE_SW};
+use rastertobrt700w::{run, FilterError, Outcome};
+use std::sync::atomic::AtomicBool;
+
+const A4: [u32; 2] = [595, 842];
+const LETTER: [u32; 2] = [612, 792];
+const RES: [u32; 2] = [600, 300];
+
+/// Một trang raster v3 little-endian đầy đủ (gốc ở góc trên trái).
+fn page(
+    size: [u32; 2],
+    res: [u32; 2],
+    color: bool,
+    height: Option<u32>,
+    pixel: impl Fn(u32, u32) -> [u8; 3],
+) -> Vec<u8> {
+    let width = size[0] * res[0] / 72;
+    let height = height.unwrap_or(size[1] * res[1] / 72);
+    let (bpp, cs) = if color {
+        (24, CSPACE_RGB)
+    } else {
+        (8, CSPACE_SW)
+    };
+    let h = PageHeader {
+        hw_resolution: res,
+        page_size: size,
+        width,
+        height,
+        bits_per_color: 8,
+        bits_per_pixel: bpp,
+        bytes_per_line: width * bpp / 8,
+        color_order: 0,
+        color_space: cs,
+        ..Default::default()
+    };
+    let mut v = h.to_bytes(Endian::Little);
+    for y in 0..height {
+        for x in 0..width {
+            let px = pixel(x, y);
+            if color {
+                v.extend(px);
+            } else {
+                v.push(px[0]);
+            }
+        }
+    }
+    v
+}
+
+fn stream(pages: &[Vec<u8>]) -> Vec<u8> {
+    let mut s = b"3SaR".to_vec();
+    for p in pages {
+        s.extend(p);
+    }
+    s
+}
+
+fn run_with(data: &[u8], cancelled: bool) -> (Result<Outcome, FilterError>, Vec<u8>) {
+    let cancel = AtomicBool::new(cancelled);
+    let mut out = Vec::new();
+    let mut log = Vec::new();
+    let r = run(data, &mut out, &cancel, &mut log);
+    (r, out)
+}
+
+fn inked_rows(p: &DecodedPage, q: usize) -> Vec<usize> {
+    (0..p.paper.rows())
+        .filter(|&j| p.planes[q][j].is_some())
+        .collect()
+}
+
+const WHITE: [u8; 3] = [255, 255, 255];
+
+#[test]
+fn white_a4_color_has_reference_size() {
+    let data = stream(&[page(A4, RES, true, None, |_, _| WHITE)]);
+    let (r, out) = run_with(&data, false);
+    assert_eq!(r.unwrap(), Outcome::Completed { pages: 1 });
+    assert_eq!(out.len(), 4829);
+    let job = decode(&out).unwrap();
+    assert_eq!(
+        (job.pages[0].paper, job.pages[0].mode),
+        (Paper::A4, Mode::Color)
+    );
+    assert!(job.pages[0].passes.is_empty());
+}
+
+#[test]
+fn white_letter_mono_has_reference_size() {
+    let data = stream(&[page(LETTER, RES, false, None, |_, _| WHITE)]);
+    let (r, out) = run_with(&data, false);
+    assert_eq!(r.unwrap(), Outcome::Completed { pages: 1 });
+    assert_eq!(out.len(), 4700);
+    let p = &decode(&out).unwrap().pages[0];
+    assert_eq!((p.paper, p.mode), (Paper::Letter, Mode::Mono));
+}
+
+#[test]
+fn black_rect_lands_in_cropped_coordinates() {
+    // Toạ độ raster = toạ độ vùng in + lề (75 px, 37 hàng).
+    let data = stream(&[page(A4, RES, false, None, |x, y| {
+        if (675..1275).contains(&x) && (637..937).contains(&y) {
+            [0; 3]
+        } else {
+            WHITE
+        }
+    })]);
+    let (r, out) = run_with(&data, false);
+    r.unwrap();
+    let p = &decode(&out).unwrap().pages[0];
+    assert_eq!(inked_rows(p, 3), (600..900).collect::<Vec<_>>());
+    let mut levels = Vec::new();
+    let (mut min_x, mut max_x) = (usize::MAX, 0);
+    for row in p.planes[3].iter().flatten() {
+        unpack_row(row, &mut levels);
+        for (x, &l) in levels.iter().enumerate() {
+            if l != 0 {
+                min_x = min_x.min(x);
+                max_x = max_x.max(x);
+            }
+        }
+    }
+    assert_eq!((min_x, max_x), (600, 1199));
+}
+
+#[test]
+fn cyan_a4_color_fills_only_c_plane() {
+    let data = stream(&[page(A4, RES, true, None, |_, _| [0, 255, 255])]);
+    let (r, out) = run_with(&data, false);
+    r.unwrap();
+    let p = &decode(&out).unwrap().pages[0];
+    assert_eq!(inked_rows(p, 0).len(), 3434);
+    for q in 1..4 {
+        assert!(inked_rows(p, q).is_empty(), "plane {q}");
+    }
+}
+
+#[test]
+fn short_raster_is_padded_white() {
+    let data = stream(&[page(A4, RES, false, Some(100), |_, _| [0; 3])]);
+    let (r, out) = run_with(&data, false);
+    r.unwrap();
+    let p = &decode(&out).unwrap().pages[0];
+    assert_eq!(inked_rows(p, 3), (0..63).collect::<Vec<_>>());
+}
+
+#[test]
+fn two_pages() {
+    let white = page(A4, RES, false, Some(40), |_, _| WHITE);
+    let data = stream(&[white.clone(), white]);
+    let (r, out) = run_with(&data, false);
+    assert_eq!(r.unwrap(), Outcome::Completed { pages: 2 });
+    assert_eq!(decode(&out).unwrap().pages.len(), 2);
+}
+
+#[test]
+fn rejects_wrong_resolution() {
+    let data = stream(&[page(A4, [600, 600], false, Some(10), |_, _| WHITE)]);
+    assert!(matches!(
+        run_with(&data, false).0,
+        Err(FilterError::Setup(_))
+    ));
+}
+
+#[test]
+fn rejects_unknown_paper() {
+    let data = stream(&[page([500, 700], RES, false, Some(10), |_, _| WHITE)]);
+    assert!(matches!(
+        run_with(&data, false).0,
+        Err(FilterError::Setup(_))
+    ));
+}
+
+#[test]
+fn cancel_before_start_outputs_nothing() {
+    let data = stream(&[page(A4, RES, false, Some(10), |_, _| WHITE)]);
+    let (r, out) = run_with(&data, true);
+    assert_eq!(r.unwrap(), Outcome::Cancelled { pages: 0 });
+    assert!(out.is_empty());
+}
