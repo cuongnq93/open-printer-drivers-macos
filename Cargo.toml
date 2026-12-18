@@ -4,5 +4,6 @@ members = ["crates/*", "tools/*"]
 
 [workspace.package]
 version = "0.1.0"
+rust-version = "1.88"
 edition = "2021"
 license = "GPL-2.0-or-later"

@@ -205,10 +205,11 @@ Giai đoạn 0 cho thấy máy in không nhận raster theo từng dòng (xem `d
   - A4: rộng 4808 px, cao 6868 dòng 600 dpi, tức 3434 hàng in. Lề trái 9 pt, lề trên 9 pt.
   - Letter: rộng 4952 px, cao 6452 dòng, tức 3226 hàng in. Lề trái 9 pt, lề trên 9 pt.
 - Khổ giấy nhận ra từ `PageSize` của header raster: 595×842 pt là A4, 612×792 pt là Letter, sai số ±1 pt. Khổ khác bị từ chối.
-- Filter cắt raster (trang đầy đủ, gốc ở góc trên trái) theo vùng in:
-  - lề trái = 9 × 600 / 72 = 75 px;
-  - lề trên = ⌊9 × 300 / 72⌋ = 37 hàng (lệch nửa hàng 300 dpi, tức khoảng 0,04 mm, chấp nhận được).
-  - Phần vùng in nằm ngoài raster được độn trắng.
+- Gốc raster lấy từ `cupsImagingBBox` của header (macOS `cgpdftoraster` chỉ gửi vùng in, quan sát ngày 2026-12-18: raster 4808x3433, bbox [9, 9, 586, 833]):
+  - bbox toàn số 0 thì gốc raster là góc trang (0, 0) pt; ngược lại gốc là (bbox[0], khổ_cao − bbox[3]) pt;
+  - số cột bỏ = 75 − ⌊gốc_x × 600 / 72⌋ và số hàng bỏ = 37 − ⌊gốc_y × 300 / 72⌋, không âm (lề trái 9 pt = 75 px, lề trên ⌊9 × 300 / 72⌋ = 37 hàng, lệch nửa hàng 300 dpi, tức khoảng 0,04 mm, chấp nhận được);
+  - vì vậy raster trang đầy đủ bị cắt 75 px và 37 hàng, còn raster vùng in thì không bị cắt;
+  - phần vùng in nằm ngoài raster được độn trắng.
 - Quy tắc này thay cho câu "không tự co giãn ảnh" ở mục 7: filter vẫn không co giãn, chỉ cắt và độn.
 
 ### 12.3 Chế độ màu theo không gian màu raster
