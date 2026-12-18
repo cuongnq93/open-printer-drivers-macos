@@ -1,26 +1,38 @@
-use brimage::color::{ink_curve, rgb_to_cmyk, INK_LIMIT};
-use brimage::dither::Diffuser;
-use brimage::{ColorPipeline, InputFormat, SimplePipeline};
+use halftone::color::{InkConfig, InkCurve};
+use halftone::dither::Diffuser;
+use halftone::{ColorPipeline, InputFormat, SimplePipeline};
+
+/// Thông số của DCP-T700W, dùng làm cấu hình test.
+const INK: InkConfig = InkConfig {
+    gamma: 1.4,
+    limit: 242,
+    gcr: 1.0,
+};
+const INK_LIMIT: u8 = INK.limit;
+
+fn curve() -> InkCurve {
+    InkCurve::new(INK)
+}
 
 #[test]
 fn color_conversion_primaries() {
-    assert_eq!(rgb_to_cmyk(255, 255, 255), [0, 0, 0, 0]);
-    assert_eq!(rgb_to_cmyk(0, 0, 0), [0, 0, 0, INK_LIMIT]);
-    assert_eq!(rgb_to_cmyk(0, 255, 255), [INK_LIMIT, 0, 0, 0]);
-    assert_eq!(rgb_to_cmyk(255, 0, 255), [0, INK_LIMIT, 0, 0]);
-    assert_eq!(rgb_to_cmyk(255, 255, 0), [0, 0, INK_LIMIT, 0]);
+    assert_eq!(curve().rgb_to_cmyk(255, 255, 255), [0, 0, 0, 0]);
+    assert_eq!(curve().rgb_to_cmyk(0, 0, 0), [0, 0, 0, INK_LIMIT]);
+    assert_eq!(curve().rgb_to_cmyk(0, 255, 255), [INK_LIMIT, 0, 0, 0]);
+    assert_eq!(curve().rgb_to_cmyk(255, 0, 255), [0, INK_LIMIT, 0, 0]);
+    assert_eq!(curve().rgb_to_cmyk(255, 255, 0), [0, 0, INK_LIMIT, 0]);
     // Xám trung tính chỉ dùng K
-    let [c, m, y, k] = rgb_to_cmyk(128, 128, 128);
+    let [c, m, y, k] = curve().rgb_to_cmyk(128, 128, 128);
     assert_eq!((c, m, y), (0, 0, 0));
-    assert_eq!(k, ink_curve(127));
+    assert_eq!(k, curve().apply(127));
 }
 
 #[test]
 fn ink_curve_endpoints_and_monotonic() {
-    assert_eq!(ink_curve(0), 0);
-    assert_eq!(ink_curve(255), INK_LIMIT);
+    assert_eq!(curve().apply(0), 0);
+    assert_eq!(curve().apply(255), INK_LIMIT);
     for v in 1..=255u8 {
-        assert!(ink_curve(v) >= ink_curve(v - 1));
+        assert!(curve().apply(v) >= curve().apply(v - 1));
     }
 }
 
@@ -90,7 +102,7 @@ fn diffuser_non_divisor_levels_saturate_without_error_buildup() {
 #[test]
 fn pipeline_white_rgb_has_no_ink() {
     let w = 32;
-    let mut p = SimplePipeline::new(w, InputFormat::Rgb8, 5);
+    let mut p = SimplePipeline::new(w, InputFormat::Rgb8, 5, INK);
     let white = vec![255u8; w * 3];
     for _ in 0..5 {
         let line = p.process_line(&white);
@@ -109,7 +121,7 @@ fn assert_solid(levels: &[u8], sum: &mut u64) {
 #[test]
 fn pipeline_black_rgb_uses_k_with_ink_limit() {
     let (w, h) = (64, 50);
-    let mut p = SimplePipeline::new(w, InputFormat::Rgb8, 5);
+    let mut p = SimplePipeline::new(w, InputFormat::Rgb8, 5, INK);
     let black = vec![0u8; w * 3];
     let mut sum = 0;
     for _ in 0..h {
@@ -129,7 +141,7 @@ fn pipeline_black_rgb_uses_k_with_ink_limit() {
 #[test]
 fn pipeline_cyan_only_uses_cyan() {
     let w = 64;
-    let mut p = SimplePipeline::new(w, InputFormat::Rgb8, 5);
+    let mut p = SimplePipeline::new(w, InputFormat::Rgb8, 5, INK);
     let cyan: Vec<u8> = (0..w).flat_map(|_| [0u8, 255, 255]).collect();
     let mut sum = 0;
     for _ in 0..20 {
@@ -144,7 +156,7 @@ fn pipeline_cyan_only_uses_cyan() {
 #[test]
 fn pipeline_gray_uses_only_k_with_expected_density() {
     let (w, h) = (200, 200);
-    let mut p = SimplePipeline::new(w, InputFormat::Gray8, 5);
+    let mut p = SimplePipeline::new(w, InputFormat::Gray8, 5, INK);
     let gray = vec![128u8; w];
     let mut k_sum = 0u64;
     for _ in 0..h {
@@ -155,7 +167,7 @@ fn pipeline_gray_uses_only_k_with_expected_density() {
         k_sum += line.k.iter().map(|&q| q as u64).sum::<u64>();
     }
     let mean = k_sum as f64 / (w * h * 4) as f64;
-    let expected = ink_curve(127) as f64 / 255.0;
+    let expected = curve().apply(127) as f64 / 255.0;
     assert!(
         (mean - expected).abs() < 0.01,
         "mean = {mean}, expected = {expected}"
@@ -166,9 +178,9 @@ fn pipeline_gray_uses_only_k_with_expected_density() {
 fn reset_page_clears_diffusion_state() {
     let w = 64;
     let gray = vec![100u8; w];
-    let mut fresh = SimplePipeline::new(w, InputFormat::Gray8, 5);
+    let mut fresh = SimplePipeline::new(w, InputFormat::Gray8, 5, INK);
     let expected = fresh.process_line(&gray).k.to_vec();
-    let mut used = SimplePipeline::new(w, InputFormat::Gray8, 5);
+    let mut used = SimplePipeline::new(w, InputFormat::Gray8, 5, INK);
     for _ in 0..20 {
         used.process_line(&gray);
     }
@@ -179,13 +191,29 @@ fn reset_page_clears_diffusion_state() {
 #[test]
 #[should_panic(expected = "độ dài dòng RGB sai")]
 fn pipeline_rejects_wrong_rgb_line_length() {
-    let mut p = SimplePipeline::new(10, InputFormat::Rgb8, 5);
+    let mut p = SimplePipeline::new(10, InputFormat::Rgb8, 5, INK);
     p.process_line(&[0u8; 10]);
 }
 
 #[test]
 #[should_panic(expected = "độ dài dòng Gray sai")]
 fn pipeline_rejects_wrong_gray_line_length() {
-    let mut p = SimplePipeline::new(10, InputFormat::Gray8, 5);
+    let mut p = SimplePipeline::new(10, InputFormat::Gray8, 5, INK);
     p.process_line(&[0u8; 30]);
+}
+
+#[test]
+fn ink_curve_follows_config() {
+    let lighter = InkCurve::new(InkConfig {
+        gamma: 1.0,
+        limit: 100,
+        gcr: 1.0,
+    });
+    assert_eq!(lighter.apply(255), 100);
+    assert_eq!(lighter.apply(0), 0);
+    assert_eq!(curve().apply(255), 242);
+    // gcr = 0: không thay xám chung bằng K
+    let no_gcr = InkCurve::new(InkConfig { gcr: 0.0, ..INK });
+    let [c, m, y, k] = no_gcr.rgb_to_cmyk(0, 0, 0);
+    assert_eq!((c, m, y, k), (242, 242, 242, 0));
 }

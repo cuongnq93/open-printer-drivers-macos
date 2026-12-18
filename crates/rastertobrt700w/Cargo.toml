@@ -7,6 +7,6 @@ rust-version.workspace = true
 
 [dependencies]
 brcmd = { path = "../brcmd" }
-brimage = { path = "../brimage" }
+halftone = { path = "../halftone" }
 cups-raster = { path = "../cups-raster" }
 signal-hook = "0.3"
