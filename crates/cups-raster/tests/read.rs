@@ -165,3 +165,12 @@ fn v2_run_overflowing_line_is_corrupt() {
     r.next_page().unwrap().unwrap();
     assert!(matches!(r.read_line(), Err(RasterError::Corrupt(_))));
 }
+
+#[test]
+fn rejects_oversized_dimensions() {
+    let mut h = header(4, 1, 8, CSPACE_W);
+    h.height = 30_001;
+    let data = stream(b"3SaR", Endian::Little, &[(h, vec![0; 4])]);
+    let mut r = RasterReader::new(Cursor::new(data)).unwrap();
+    assert!(matches!(r.next_page(), Err(RasterError::Unsupported(_))));
+}

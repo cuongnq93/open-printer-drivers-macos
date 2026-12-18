@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 use mkpage::{write_ppm, Pattern};
 use std::fs::File;
 use std::io::{self, BufWriter, Write};
