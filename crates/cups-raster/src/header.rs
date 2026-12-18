@@ -20,6 +20,8 @@ const OFF_COLOR_ORDER: usize = 396;
 const OFF_COLOR_SPACE: usize = 400;
 const OFF_PAGE_SIZE_NAME: usize = 1732;
 const STR_LEN: usize = 64;
+/// Giới hạn chiều rộng/cao (pixel) để header hỏng không gây cấp phát quá lớn.
+const MAX_DIMENSION: u32 = 30_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Endian {
@@ -60,7 +62,7 @@ fn put(buf: &mut [u8], off: usize, v: u32, e: Endian) {
 }
 
 impl PageHeader {
-    pub fn parse(buf: &[u8], e: Endian) -> Result<Self, RasterError> {
+    pub(crate) fn parse(buf: &[u8], e: Endian) -> Result<Self, RasterError> {
         assert_eq!(buf.len(), HEADER_LEN);
         let name = &buf[OFF_PAGE_SIZE_NAME..OFF_PAGE_SIZE_NAME + STR_LEN];
         let end = name.iter().position(|&b| b == 0).unwrap_or(STR_LEN);
@@ -100,6 +102,12 @@ impl PageHeader {
         if self.width == 0 || self.height == 0 {
             return Err(RasterError::Unsupported(format!(
                 "kích thước trang {}x{}",
+                self.width, self.height
+            )));
+        }
+        if self.width > MAX_DIMENSION || self.height > MAX_DIMENSION {
+            return Err(RasterError::Unsupported(format!(
+                "kích thước trang {}x{} vượt quá giới hạn {MAX_DIMENSION}",
                 self.width, self.height
             )));
         }

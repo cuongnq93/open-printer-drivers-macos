@@ -16,6 +16,7 @@ pub struct RasterReader<R: Read> {
     rows_left: u32,
     repeat_left: u8,
     line: Vec<u8>,
+    run_pixel: Vec<u8>,
 }
 
 impl<R: Read> RasterReader<R> {
@@ -42,6 +43,7 @@ impl<R: Read> RasterReader<R> {
             rows_left: 0,
             repeat_left: 0,
             line: Vec::new(),
+            run_pixel: Vec::new(),
         })
     }
 
@@ -65,6 +67,7 @@ impl<R: Read> RasterReader<R> {
         self.rows_left = h.height;
         self.repeat_left = 0;
         self.line = vec![0u8; h.bytes_per_line as usize];
+        self.run_pixel = vec![0u8; h.bytes_per_pixel()];
         self.header = Some(h.clone());
         Ok(Some(h))
     }
@@ -112,10 +115,9 @@ impl<R: Read> RasterReader<R> {
                         "run dài {len} byte vượt quá dòng tại {pos}"
                     )));
                 }
-                let mut px = vec![0u8; bpp];
-                self.inner.read_exact(&mut px)?;
+                self.inner.read_exact(&mut self.run_pixel)?;
                 for chunk in self.line[pos..pos + len].chunks_exact_mut(bpp) {
-                    chunk.copy_from_slice(&px);
+                    chunk.copy_from_slice(&self.run_pixel);
                 }
                 pos += len;
             } else {
