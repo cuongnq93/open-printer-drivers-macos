@@ -9,3 +9,7 @@ golden/out/
 
 # Rust
 /target/
+golden/in/
+golden/probe/in*/
+golden/probe/out*/
+.DS_Store
