@@ -17,6 +17,18 @@ fn page(
 ) -> Vec<u8> {
     let width = size[0] * res[0] / 72;
     let height = height.unwrap_or(size[1] * res[1] / 72);
+    page_raw(size, res, color, [width, height], [0; 4], pixel)
+}
+
+/// Trang raster với kích thước điểm ảnh và `imaging_bbox` tuỳ ý.
+fn page_raw(
+    size: [u32; 2],
+    res: [u32; 2],
+    color: bool,
+    [width, height]: [u32; 2],
+    imaging_bbox: [u32; 4],
+    pixel: impl Fn(u32, u32) -> [u8; 3],
+) -> Vec<u8> {
     let (bpp, cs) = if color {
         (24, CSPACE_RGB)
     } else {
@@ -32,6 +44,7 @@ fn page(
         bytes_per_line: width * bpp / 8,
         color_order: 0,
         color_space: cs,
+        imaging_bbox,
         ..Default::default()
     };
     let mut v = h.to_bytes(Endian::Little);
@@ -106,6 +119,41 @@ fn black_rect_lands_in_cropped_coordinates() {
             WHITE
         }
     })]);
+    let (r, out) = run_with(&data, false);
+    r.unwrap();
+    let p = &decode(&out).unwrap().pages[0];
+    assert_eq!(inked_rows(p, 3), (600..900).collect::<Vec<_>>());
+    let mut levels = Vec::new();
+    let (mut min_x, mut max_x) = (usize::MAX, 0);
+    for row in p.planes[3].iter().flatten() {
+        unpack_row(row, &mut levels);
+        for (x, &l) in levels.iter().enumerate() {
+            if l != 0 {
+                min_x = min_x.min(x);
+                max_x = max_x.max(x);
+            }
+        }
+    }
+    assert_eq!((min_x, max_x), (600, 1199));
+}
+
+#[test]
+fn imageable_area_raster_is_not_cropped() {
+    // macOS chỉ gửi vùng in: gốc raster đã là (9 pt, 9 pt), không cắt thêm.
+    let data = stream(&[page_raw(
+        A4,
+        RES,
+        false,
+        [4808, 3433],
+        [9, 9, 586, 833],
+        |x, y| {
+            if (600..1200).contains(&x) && (600..900).contains(&y) {
+                [0; 3]
+            } else {
+                WHITE
+            }
+        },
+    )]);
     let (r, out) = run_with(&data, false);
     r.unwrap();
     let p = &decode(&out).unwrap().pages[0];

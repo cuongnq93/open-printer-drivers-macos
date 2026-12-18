@@ -15,6 +15,10 @@ pub struct PageSetup {
     pub mode: Mode,
     pub format: InputFormat,
     pub bytes_per_pixel: usize,
+    /// Số px cột đầu mỗi dòng raster phải bỏ (lề trái trừ gốc raster).
+    pub left_crop_px: usize,
+    /// Số dòng đầu raster phải bỏ (lề trên trừ gốc raster).
+    pub top_skip_rows: usize,
 }
 
 impl PageSetup {
@@ -51,18 +55,30 @@ impl PageSetup {
                 ))
             }
         };
+        // Gốc raster: góc trang nếu bbox rỗng, ngược lại góc trên trái của vùng in
+        // (bbox CUPS là [trái, dưới, phải, trên], đơn vị pt, gốc ở góc dưới trái).
+        let (origin_x, origin_y) = if h.imaging_bbox == [0; 4] {
+            (0, 0)
+        } else {
+            (
+                h.imaging_bbox[0] as usize,
+                (ph as usize).saturating_sub(h.imaging_bbox[3] as usize),
+            )
+        };
         Ok(Self {
             paper,
             mode,
             format,
             bytes_per_pixel,
+            left_crop_px: LEFT_MARGIN_PX.saturating_sub(origin_x * 600 / 72),
+            top_skip_rows: TOP_MARGIN_ROWS.saturating_sub(origin_y * 300 / 72),
         })
     }
 
     /// Cắt một dòng raster (trang đầy đủ) theo vùng in; phần thiếu độn trắng (255).
     /// `out` dài `paper.width() × bytes_per_pixel`.
     pub fn crop_into(&self, line: &[u8], out: &mut [u8]) {
-        let start = LEFT_MARGIN_PX * self.bytes_per_pixel;
+        let start = self.left_crop_px * self.bytes_per_pixel;
         let avail = line.len().saturating_sub(start).min(out.len());
         if avail > 0 {
             out[..avail].copy_from_slice(&line[start..start + avail]);
@@ -81,6 +97,8 @@ mod tests {
             mode: Mode::Mono,
             format: InputFormat::Gray8,
             bytes_per_pixel: bpp,
+            left_crop_px: LEFT_MARGIN_PX,
+            top_skip_rows: TOP_MARGIN_ROWS,
         }
     }
 
@@ -98,5 +116,31 @@ mod tests {
         let mut out = [0u8; 6];
         setup(3).crop_into(&[0u8; 30], &mut out);
         assert_eq!(out, [255; 6]);
+    }
+
+    fn header(size: [u32; 2], bbox: [u32; 4]) -> PageHeader {
+        PageHeader {
+            hw_resolution: HW_RESOLUTION,
+            page_size: size,
+            bits_per_color: 8,
+            bits_per_pixel: 8,
+            color_space: CSPACE_W,
+            imaging_bbox: bbox,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn full_page_raster_crops_margins() {
+        let s = PageSetup::from_header(&header([595, 842], [0; 4])).unwrap();
+        assert_eq!((s.left_crop_px, s.top_skip_rows), (75, 37));
+    }
+
+    #[test]
+    fn imageable_area_raster_is_not_cropped() {
+        let a4 = PageSetup::from_header(&header([595, 842], [9, 9, 586, 833])).unwrap();
+        assert_eq!((a4.left_crop_px, a4.top_skip_rows), (0, 0));
+        let lt = PageSetup::from_header(&header([612, 792], [9, 9, 603, 783])).unwrap();
+        assert_eq!((lt.left_crop_px, lt.top_skip_rows), (0, 0));
     }
 }

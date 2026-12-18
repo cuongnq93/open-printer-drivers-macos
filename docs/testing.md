@@ -21,6 +21,8 @@ RGB: V3 Little, HWResolution [600, 300], PageSize [595, 842], 4808x3433, 24 bpp,
 Gray: V3 Little, HWResolution [600, 300], PageSize [595, 842], 4808x3433, 8 bpp, cupsColorSpace 18, ImagingBoundingBox [9, 9, 586, 833]
 ```
 
+macOS chỉ gửi vùng in (gốc raster ở 9 pt, 9 pt), nên filter lấy gốc từ `ImagingBoundingBox` và không cắt thêm; raster trang đầy đủ (bbox 0) vẫn bị cắt 75 px / 37 hàng.
+
 Các lệnh `cupsfilter` đã chạy được (không cần `-e`, `--ppd` hay sudo):
 
 ```sh

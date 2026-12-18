@@ -3,6 +3,7 @@
 
 use brcmd::{decode, Mode, Paper};
 use cups_raster::RasterReader;
+use rastertobrt700w::setup::PageSetup;
 use rastertobrt700w::{run, Outcome};
 use std::path::PathBuf;
 use std::process::Command;
@@ -63,6 +64,9 @@ fn real_macos_raster_color_and_mono() {
             h.color_space,
             h.imaging_bbox
         );
+
+        let setup = PageSetup::from_header(&h).unwrap();
+        assert_eq!((setup.left_crop_px, setup.top_skip_rows), (0, 0));
 
         let cancel = AtomicBool::new(false);
         let mut out = Vec::new();
